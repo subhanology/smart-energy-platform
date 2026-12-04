@@ -5,5 +5,6 @@ import { AiInsightsService } from './ai-insights.service';
 @Module({
   controllers: [AiInsightsController],
   providers: [AiInsightsService],
+  exports: [AiInsightsService],
 })
 export class AiInsightsModule {}
