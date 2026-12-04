@@ -113,7 +113,6 @@ model Building {
   departments     Department[]
   meters          ElectricityMeter[]
   utilityInvoices UtilityInvoice[]
-  energyBudgets   DepartmentEnergyBudget[]
 
   @@unique([organizationId, code])
   @@index([organizationId, status])
@@ -135,6 +134,7 @@ model Department {
   users           User[]
   meters          ElectricityMeter[]
   utilityInvoices UtilityInvoice[]
+  energyBudgets   DepartmentEnergyBudget[]
 
   @@unique([organizationId, code])
   @@index([organizationId, status])
