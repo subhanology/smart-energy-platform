@@ -7,7 +7,7 @@ const n = (v: Prisma.Decimal | null | undefined) => v == null ? 0 : Number(v.toS
 
 @Injectable()
 export class AnalyticsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async benchmark(organizationId: string, fromInput?: string, toInput?: string, dimension: Dimension = 'BUILDING') {
     const to = toInput ? new Date(toInput) : new Date();
@@ -17,11 +17,15 @@ export class AnalyticsService {
     }
     const records = await this.prisma.meterReading.findMany({
       where: { organizationId, status: 'VALID', consumption: { not: null }, readingAt: { gte: from, lte: to }, meter: { organizationId } },
-      select: { consumption: true, meter: { select: {
-        id: true, meterType: true, unit: true,
-        building: { select: { id: true, name: true } },
-        department: { select: { id: true, name: true } },
-      }}},
+      select: {
+        consumption: true, meter: {
+          select: {
+            id: true, meterType: true, unit: true,
+            building: { select: { id: true, name: true } },
+            department: { select: { id: true, name: true } },
+          }
+        }
+      },
     });
     const groups = new Map<string, { id: string; name: string; unit: string; value: number; meterIds: Set<string>; submeterIds: Set<string> }>();
     for (const r of records) {
@@ -48,7 +52,7 @@ export class AnalyticsService {
       id: row.id, name: row.name, unit: row.unit, consumption: row.value,
       contributingMeters: row.meterIds.size,
       averagePerMeter: row.meterIds.size ? row.value / row.meterIds.size : 0,
-    })).sort((a,b) => a.unit.localeCompare(b.unit) || b.consumption-a.consumption);
+    })).sort((a, b) => a.unit.localeCompare(b.unit) || b.consumption - a.consumption);
 
     const unitTotals = new Map<string, number>();
     for (const row of rows) unitTotals.set(row.unit, (unitTotals.get(row.unit) ?? 0) + row.consumption);
@@ -56,11 +60,13 @@ export class AnalyticsService {
       const peers = rows.filter(p => p.unit === row.unit);
       const total = unitTotals.get(row.unit) ?? 0;
       const average = peers.length ? total / peers.length : 0;
-      return { ...row, rank: peers.filter(p => p.consumption > row.consumption).length + 1,
+      return {
+        ...row, rank: peers.filter(p => p.consumption > row.consumption).length + 1,
         peerAverage: average, differenceFromPeerAverage: row.consumption - average,
         differenceFromPeerAveragePercent: average ? ((row.consumption - average) / average) * 100 : null,
         shareOfUnitTotalPercent: total ? (row.consumption / total) * 100 : 0,
-        peerCount: peers.length };
+        peerCount: peers.length
+      };
     });
     return {
       period: { from: from.toISOString(), to: to.toISOString(), dimension },
@@ -79,31 +85,38 @@ export class AnalyticsService {
     const duration = to.getTime() - from.getTime() + 1;
     const previousFrom = new Date(from.getTime() - duration);
     const previousTo = new Date(from.getTime() - 1);
-    const base = { organizationId, status: 'VALID' as const, consumption: { not: null },
-      meter: { organizationId, ...(buildingId ? { buildingId } : {}), ...(departmentId ? { departmentId } : {}) } };
+    const base = {
+      organizationId, status: 'VALID' as const, consumption: { not: null },
+      meter: { organizationId, ...(buildingId ? { buildingId } : {}), ...(departmentId ? { departmentId } : {}) }
+    };
     const select = { consumption: true, meter: { select: { unit: true, meterType: true, buildingId: true, departmentId: true } } };
     const [current, previous] = await Promise.all([
       this.prisma.meterReading.findMany({ where: { ...base, readingAt: { gte: from, lte: to } }, select }),
       this.prisma.meterReading.findMany({ where: { ...base, readingAt: { gte: previousFrom, lte: previousTo } }, select }),
     ]);
     const sum = (records: typeof current) => {
-      const submeterBuildings = new Set(records.filter(r=>r.meter.meterType==='SUBMETER').map(r=>`${r.meter.buildingId}|${departmentId ? r.meter.departmentId ?? 'none' : 'all'}|${r.meter.unit}`));
+      const submeterBuildings = new Set(records.filter(r => r.meter.meterType === 'SUBMETER').map(r => `${r.meter.buildingId}|${departmentId ? r.meter.departmentId ?? 'none' : 'all'}|${r.meter.unit}`));
       const totals = new Map<string, number>();
       for (const r of records) {
-        if (r.meter.meterType==='MAIN' && submeterBuildings.has(`${r.meter.buildingId}|${departmentId ? r.meter.departmentId ?? 'none' : 'all'}|${r.meter.unit}`)) continue;
+        if (r.meter.meterType === 'MAIN' && submeterBuildings.has(`${r.meter.buildingId}|${departmentId ? r.meter.departmentId ?? 'none' : 'all'}|${r.meter.unit}`)) continue;
         totals.set(r.meter.unit, (totals.get(r.meter.unit) ?? 0) + n(r.consumption));
       }
       return [...totals].map(([unit, value]) => ({ unit, value }));
     };
     const currentTotals = sum(current), previousTotals = sum(previous);
+    const units = [...new Set(
+      [...currentTotals, ...previousTotals].map(item => item.unit)
+    )].sort();
     return {
       currentPeriod: { from: from.toISOString(), to: to.toISOString() },
       previousPeriod: { from: previousFrom.toISOString(), to: previousTo.toISOString() },
       comparisons: units.map(unit => {
-        const currentValue = currentTotals.find(x=>x.unit===unit)?.value ?? 0;
-        const previousValue = previousTotals.find(x=>x.unit===unit)?.value ?? 0;
-        return { unit, current: currentValue, previous: previousValue, difference: currentValue-previousValue,
-          changePercent: previousValue ? ((currentValue-previousValue)/previousValue)*100 : null };
+        const currentValue = currentTotals.find(x => x.unit === unit)?.value ?? 0;
+        const previousValue = previousTotals.find(x => x.unit === unit)?.value ?? 0;
+        return {
+          unit, current: currentValue, previous: previousValue, difference: currentValue - previousValue,
+          changePercent: previousValue ? ((currentValue - previousValue) / previousValue) * 100 : null
+        };
       }),
       intervalCounts: { current: current.length, previous: previous.length },
       note: 'The comparison period is the immediately preceding period with the same duration. Only valid calculated consumption intervals are included. Different meter units are compared separately.',
