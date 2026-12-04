@@ -135,24 +135,31 @@ export class BudgetsService {
       const invoices = await this.prisma.utilityInvoice.findMany({
         where: {
           organizationId: budget.organizationId, currency: budget.currency,
-          billingPeriodStart: { gte: start }, billingPeriodEnd: { lte: end },
-          OR: budget.department.building?.id
-            ? [{ departmentId: budget.departmentId }, { departmentId: null, buildingId: budget.department.building.id }]
-            : [{ departmentId: budget.departmentId }],
+          billingPeriodStart: { lte: end }, billingPeriodEnd: { gte: start },
         },
         select: { id: true, departmentId: true, buildingId: true, meterId: true, totalAmount: true, billingPeriodStart: true, billingPeriodEnd: true },
       });
       for (const invoice of invoices) {
+        const overlapStart = Math.max(start.getTime(), invoice.billingPeriodStart.getTime());
+        const overlapEnd = Math.min(end.getTime(), invoice.billingPeriodEnd.getTime());
+        const invoiceDays = Math.max(1, Math.ceil((invoice.billingPeriodEnd.getTime() - invoice.billingPeriodStart.getTime()) / 86400000) + 1);
+        const overlapDays = Math.max(0, Math.ceil((overlapEnd - overlapStart) / 86400000) + 1);
+        if (!overlapDays) continue;
+        const periodAmount = n(invoice.totalAmount) * Math.min(1, overlapDays / invoiceDays);
         if (invoice.departmentId === budget.departmentId) {
-          actual += n(invoice.totalAmount); sourceCount++;
+          actual += periodAmount; sourceCount++;
           continue;
         }
-        if (!invoice.buildingId) continue;
-        const meter = invoice.meterId ? await this.prisma.electricityMeter.findFirst({ where: { id: invoice.meterId, organizationId: budget.organizationId }, select: { departmentId: true } }) : null;
-        if (meter?.departmentId) {
-          if (meter.departmentId === budget.departmentId) { actual += n(invoice.totalAmount); sourceCount++; }
+        if (invoice.departmentId) continue;
+        if (invoice.meterId) {
+          const meter = await this.prisma.electricityMeter.findFirst({
+            where: { id: invoice.meterId, organizationId: budget.organizationId },
+            select: { departmentId: true },
+          });
+          if (meter?.departmentId === budget.departmentId) { actual += periodAmount; sourceCount++; }
           continue;
         }
+        if (!invoice.buildingId || invoice.buildingId !== budget.department.buildingId) continue;
         const departments = await this.prisma.department.findMany({
           where: { organizationId: budget.organizationId, buildingId: invoice.buildingId, status: 'ACTIVE' },
           select: { id: true },
@@ -164,7 +171,7 @@ export class BudgetsService {
         const totalConsumption = shares.reduce((sum, x) => sum + x.consumption, 0);
         const own = shares.find((x) => x.id === budget.departmentId)?.consumption ?? 0;
         if (totalConsumption > 0 && own > 0) {
-          actual += n(invoice.totalAmount) * own / totalConsumption;
+          actual += periodAmount * own / totalConsumption;
           sourceCount++;
         }
       }
