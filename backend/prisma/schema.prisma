@@ -33,7 +33,6 @@ model Organization {
   departments      Department[]
   utilityInvoices  UtilityInvoice[]
   energyBudgets    DepartmentEnergyBudget[]
-  budgetRevisions  DepartmentEnergyBudgetRevision[]
 
   @@index([name])
 }
