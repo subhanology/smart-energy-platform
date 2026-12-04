@@ -53,6 +53,8 @@ CREATE TABLE "EnergyAnomaly" (
   CONSTRAINT "EnergyAnomaly_pkey" PRIMARY KEY ("id"),
   CONSTRAINT "EnergyAnomaly_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "EnergyAnomaly_meterId_fkey" FOREIGN KEY ("meterId") REFERENCES "ElectricityMeter"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT "EnergyAnomaly_buildingId_fkey" FOREIGN KEY ("buildingId") REFERENCES "Building"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT "EnergyAnomaly_departmentId_fkey" FOREIGN KEY ("departmentId") REFERENCES "Department"("id") ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT "EnergyAnomaly_readingId_fkey" FOREIGN KEY ("readingId") REFERENCES "MeterReading"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "EnergyAnomaly_reviewedById_fkey" FOREIGN KEY ("reviewedById") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE
 );
