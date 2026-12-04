@@ -1,4 +1,4 @@
-# API reference (Modules 1-5)
+# API reference (Modules 1-7)
 
 Base URL `http://localhost:3000/api/v1`. JSON everywhere except the import endpoints (`multipart/form-data`).
 All routes need `Authorization: Bearer <access token>` unless marked **public**.
@@ -10,7 +10,7 @@ and is **rotated on every refresh**. Clients must refresh once at a time (the fr
 
 | Method & path | Role | Notes |
 |---|---|---|
-| `POST /auth/register` | public | creates organization + first **Admin**. Rate limit 5 / 15 min / IP |
+| `POST /auth/register` | public | creates organization + first **ORGANIZATION_USER**. Rate limit 5 / 15 min / IP |
 | `POST /auth/login` | public | 10 / 15 min / IP. Wrong e-mail or password give the same message |
 | `POST /auth/refresh` | public | uses the cookie; returns `{ user, organization, accessToken }` |
 | `POST /auth/logout` | public | revokes the refresh token, 204 |
@@ -91,3 +91,19 @@ All endpoints require authentication and automatically scope records to the auth
 - `GET /api/v1/billing/invoices/:id/attachment` — authenticated attachment download.
 
 Reconciliation and payment status are independent. For a building-level invoice, only main meters are included to avoid double-counting submeters. Meter-specific invoices compare only the selected meter and require a matching unit.
+
+
+## Department energy budgets (Module 7)
+
+All endpoints require authentication and are scoped to the authenticated organization.
+
+- `GET /api/v1/budgets?from&to&departmentId` — active budgets with actual expenditure, utilization, remaining balance, variance, status and source count.
+- `POST /api/v1/budgets` — create a department budget.
+- `PATCH /api/v1/budgets/:id` — update budget configuration. A `changeReason` is required; the prior configuration is stored as an immutable revision.
+- `GET /api/v1/budgets/:id/revisions` — retrieve version history.
+
+Allocation methods:
+- `PER_UNIT_TARIFF`: valid department meter consumption multiplied by the configured tariff rate in the budget currency per meter unit. Requires `tariffRate`.
+- `ALLOCATED_INVOICE`: eligible same-currency utility invoice costs are assigned directly when an invoice names the department, or allocated by department consumption for building-level invoices. Invoice billing periods must fall within the budget period. No cross-currency conversion is performed.
+
+Utilization is actual expenditure / budget amount × 100. Remaining balance is budget amount minus actual expenditure; variance is actual expenditure minus budget amount. Status is `APPROACHING` at the configured warning percentage (default 80%), and `EXCEEDED` at 100% or above. Different budgets and currencies are reported independently.
