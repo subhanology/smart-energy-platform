@@ -81,17 +81,21 @@ export class AnalyticsService {
     const previousTo = new Date(from.getTime() - 1);
     const base = { organizationId, status: 'VALID' as const, consumption: { not: null },
       meter: { organizationId, ...(buildingId ? { buildingId } : {}), ...(departmentId ? { departmentId } : {}) } };
+    const select = { consumption: true, meter: { select: { unit: true, meterType: true, buildingId: true } } };
     const [current, previous] = await Promise.all([
-      this.prisma.meterReading.findMany({ where: { ...base, readingAt: { gte: from, lte: to } }, select: { consumption: true, meter: { select: { unit: true } } } }),
-      this.prisma.meterReading.findMany({ where: { ...base, readingAt: { gte: previousFrom, lte: previousTo } }, select: { consumption: true, meter: { select: { unit: true } } } }),
+      this.prisma.meterReading.findMany({ where: { ...base, readingAt: { gte: from, lte: to } }, select }),
+      this.prisma.meterReading.findMany({ where: { ...base, readingAt: { gte: previousFrom, lte: previousTo } }, select }),
     ]);
     const sum = (records: typeof current) => {
+      const submeterBuildings = new Set(records.filter(r=>r.meter.meterType==='SUBMETER').map(r=>`${r.meter.buildingId}|${r.meter.unit}`));
       const totals = new Map<string, number>();
-      for (const r of records) totals.set(r.meter.unit, (totals.get(r.meter.unit) ?? 0) + n(r.consumption));
+      for (const r of records) {
+        if (r.meter.meterType==='MAIN' && submeterBuildings.has(`${r.meter.buildingId}|${r.meter.unit}`)) continue;
+        totals.set(r.meter.unit, (totals.get(r.meter.unit) ?? 0) + n(r.consumption));
+      }
       return [...totals].map(([unit, value]) => ({ unit, value }));
     };
     const currentTotals = sum(current), previousTotals = sum(previous);
-    const units = [...new Set([...currentTotals.map(x=>x.unit), ...previousTotals.map(x=>x.unit)])];
     return {
       currentPeriod: { from: from.toISOString(), to: to.toISOString() },
       previousPeriod: { from: previousFrom.toISOString(), to: previousTo.toISOString() },
