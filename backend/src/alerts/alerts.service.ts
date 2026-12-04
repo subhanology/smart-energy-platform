@@ -174,15 +174,15 @@ export class AlertsService {
       if (created) generated++;
     }
 
-    const budgets = await this.prisma.departmentEnergyBudget.findMany({ where: { organizationId: orgId, isActive: true, periodStart: { lte: new Date() }, periodEnd: { gte: new Date() } }, include: { department: { select: { id: true, name: true } } } });
+    const budgets = await this.prisma.departmentEnergyBudget.findMany({ where: { organizationId: orgId, isActive: true }, include: { department: { select: { id: true, name: true } } } });
     for (const budget of budgets) {
       let actual = 0;
       if (budget.allocationMethod === 'PER_UNIT_TARIFF') {
-        const readings = await this.prisma.meterReading.findMany({ where: { organizationId: orgId, status: 'VALID', consumption: { not: null }, readingAt: { gte: budget.periodStart, lte: new Date() }, meter: { organizationId: orgId, departmentId: budget.departmentId } }, select: { consumption: true, meter: { select: { meterType: true } } } });
+        const readings = await this.prisma.meterReading.findMany({ where: { organizationId: orgId, status: 'VALID', consumption: { not: null }, readingAt: { gte: budget.periodStart, lte: budget.periodEnd }, meter: { organizationId: orgId, departmentId: budget.departmentId } }, select: { consumption: true, meter: { select: { meterType: true } } } });
         const sub = readings.filter(r => r.meter.meterType === 'SUBMETER');
         actual = (sub.length ? sub : readings).reduce((sum, r) => sum + num(r.consumption), 0) * num(budget.tariffRate);
       } else {
-        const invoices = await this.prisma.utilityInvoice.findMany({ where: { organizationId: orgId, departmentId: budget.departmentId, currency: budget.currency, billingPeriodStart: { lte: new Date() }, billingPeriodEnd: { gte: budget.periodStart } }, select: { totalAmount: true } });
+        const invoices = await this.prisma.utilityInvoice.findMany({ where: { organizationId: orgId, departmentId: budget.departmentId, currency: budget.currency, billingPeriodStart: { lte: budget.periodEnd }, billingPeriodEnd: { gte: budget.periodStart } }, select: { totalAmount: true } });
         actual = invoices.reduce((sum, i) => sum + num(i.totalAmount), 0);
       }
       const utilization = num(budget.amount) > 0 ? actual / num(budget.amount) * 100 : 0;
