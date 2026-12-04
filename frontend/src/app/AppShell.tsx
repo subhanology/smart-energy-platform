@@ -6,7 +6,7 @@ import { can } from '../lib/permissions';
 import { Link, useLocation } from '../lib/router';
 import { privateRoutes } from './routes';
 
-const GROUPS = ['Overview', 'Organization', 'Energy'] as const;
+const GROUPS = ['Overview', 'Organization', 'Energy', 'Finance'] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, organization, logout } = useAuth();
