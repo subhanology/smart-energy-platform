@@ -469,66 +469,83 @@ model AlertHistory {
 }
 
 
-enum ForecastTargetType {\n  ORGANIZATION\n  BUILDING\n  DEPARTMENT\n  METER\n}
-enum ForecastGranularity {\n  DAILY\n}
-enum AIAnomalyStatus {\n  OPEN\n  REVIEWED\n  CONFIRMED\n  DISMISSED\n}
+enum ForecastTargetType {
+  ORGANIZATION
+  BUILDING
+  DEPARTMENT
+  METER
+}
+
+enum ForecastGranularity {
+  DAILY
+}
+
+enum AIAnomalyStatus {
+  OPEN
+  REVIEWED
+  CONFIRMED
+  DISMISSED
+}
 
 model EnergyForecast {
-  id String @id @default(uuid()) @db.Uuid
-  organizationId String @db.Uuid
-  targetType ForecastTargetType
-  targetId String? @db.Uuid
-  targetName String
-  granularity ForecastGranularity @default(DAILY)
-  unit String
-  modelName String
-  historyFrom DateTime
-  historyTo DateTime
-  generatedAt DateTime @default(now())
-  points EnergyForecastPoint[]
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  id             String               @id @default(uuid()) @db.Uuid
+  organizationId String               @db.Uuid
+  targetType     ForecastTargetType
+  targetId       String?              @db.Uuid
+  targetName     String
+  granularity    ForecastGranularity  @default(DAILY)
+  unit           String
+  modelName      String
+  historyFrom    DateTime
+  historyTo      DateTime
+  generatedAt    DateTime             @default(now())
+  points         EnergyForecastPoint[]
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
   @@index([organizationId, generatedAt])
   @@index([organizationId, targetType, targetId, generatedAt])
 }
 
 model EnergyForecastPoint {
-  id String @id @default(uuid()) @db.Uuid
-  forecastId String @db.Uuid
-  periodStart DateTime
-  predicted Decimal @db.Decimal(18, 4)
-  lowerBound Decimal @db.Decimal(18, 4)
-  upperBound Decimal @db.Decimal(18, 4)
-  actualConsumption Decimal? @db.Decimal(18, 4)
-  absoluteError Decimal? @db.Decimal(18, 4)
-  percentageError Decimal? @db.Decimal(10, 4)
-  forecast EnergyForecast @relation(fields: [forecastId], references: [id], onDelete: Cascade)
+  id                String         @id @default(uuid()) @db.Uuid
+  forecastId        String         @db.Uuid
+  periodStart       DateTime
+  predicted         Decimal        @db.Decimal(18, 4)
+  lowerBound        Decimal        @db.Decimal(18, 4)
+  upperBound        Decimal        @db.Decimal(18, 4)
+  actualConsumption Decimal?       @db.Decimal(18, 4)
+  absoluteError     Decimal?       @db.Decimal(18, 4)
+  percentageError   Decimal?       @db.Decimal(10, 4)
+  forecast          EnergyForecast @relation(fields: [forecastId], references: [id], onDelete: Cascade)
+
   @@unique([forecastId, periodStart])
   @@index([forecastId, periodStart])
 }
 
 model EnergyAnomaly {
-  id String @id @default(uuid()) @db.Uuid
-  organizationId String @db.Uuid
-  meterId String @db.Uuid
-  readingId String @unique @db.Uuid
-  buildingId String @db.Uuid
-  departmentId String? @db.Uuid
-  detectedAt DateTime @default(now())
-  periodStart DateTime
-  observedConsumption Decimal @db.Decimal(18, 4)
-  expectedConsumption Decimal @db.Decimal(18, 4)
-  deviationPercent Decimal @db.Decimal(10, 4)
-  severity AlertSeverity
-  explanation String
-  indicators Json
-  status AIAnomalyStatus @default(OPEN)
-  reviewNote String?
-  reviewedAt DateTime?
-  reviewedById String? @db.Uuid
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  meter ElectricityMeter @relation(fields: [meterId], references: [id], onDelete: Restrict)
-  reading MeterReading @relation(fields: [readingId], references: [id], onDelete: Restrict)
-  reviewedBy User? @relation("AIAnomalyReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  id                  String          @id @default(uuid()) @db.Uuid
+  organizationId      String          @db.Uuid
+  meterId             String          @db.Uuid
+  readingId           String          @unique @db.Uuid
+  buildingId          String          @db.Uuid
+  departmentId        String?         @db.Uuid
+  detectedAt          DateTime        @default(now())
+  periodStart         DateTime
+  observedConsumption Decimal         @db.Decimal(18, 4)
+  expectedConsumption Decimal         @db.Decimal(18, 4)
+  deviationPercent    Decimal         @db.Decimal(10, 4)
+  severity            AlertSeverity
+  explanation         String
+  indicators          Json
+  status              AIAnomalyStatus @default(OPEN)
+  reviewNote          String?
+  reviewedAt          DateTime?
+  reviewedById        String?         @db.Uuid
+  organization        Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  meter               ElectricityMeter @relation(fields: [meterId], references: [id], onDelete: Restrict)
+  reading             MeterReading    @relation(fields: [readingId], references: [id], onDelete: Restrict)
+  reviewedBy          User?           @relation("AIAnomalyReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
   @@index([organizationId, status, detectedAt])
   @@index([organizationId, meterId, periodStart])
 }
