@@ -11,6 +11,7 @@ CREATE TABLE "EnergyForecast" (
   "granularity" "ForecastGranularity" NOT NULL DEFAULT 'DAILY',
   "unit" TEXT NOT NULL,
   "modelName" TEXT NOT NULL,
+  "budgetRisk" JSONB,
   "historyFrom" TIMESTAMP(3) NOT NULL,
   "historyTo" TIMESTAMP(3) NOT NULL,
   "generatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
