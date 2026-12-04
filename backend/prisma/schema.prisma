@@ -497,6 +497,7 @@ model EnergyForecast {
   granularity    ForecastGranularity  @default(DAILY)
   unit           String
   modelName      String
+  budgetRisk     Json?
   historyFrom    DateTime
   historyTo      DateTime
   generatedAt    DateTime             @default(now())
