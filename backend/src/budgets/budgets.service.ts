@@ -103,7 +103,7 @@ export class BudgetsService {
       where.periodStart = { lte: to };
     }
     const budgets = await this.prisma.departmentEnergyBudget.findMany({
-      where, include: { department: { select: { id: true, name: true, code: true, building: { select: { id: true, name: true } } } } },
+      where, include: { department: { select: { id: true, name: true, code: true, buildingId: true, building: { select: { id: true, name: true } } } } },
       orderBy: [{ periodStart: 'desc' }, { department: { name: 'asc' } }],
     });
     return Promise.all(budgets.map(async (budget) => this.calculate(budget)));
