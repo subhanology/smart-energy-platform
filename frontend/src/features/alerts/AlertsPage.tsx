@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { alertsApi, type AlertItem, type AlertRule, type AlertRuleInput, type AlertStatus } from '../../api/alerts.api';
+import { alertsApi, type AlertItem, type AlertRule, type AlertRuleInput, type AlertStatus, type NotificationItem } from '../../api/alerts.api';
 import { metersApi } from '../../api/meters.api';
 import { structureApi } from '../../api/structure.api';
 import { Button } from '../../components/Button';
@@ -14,6 +14,7 @@ export function AlertsPage() {
   const toast = useToast();
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [rules, setRules] = useState<AlertRule[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [buildings, setBuildings] = useState<Building[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [meters, setMeters] = useState<{id:string;name:string;meterIdentifier:string}[]>([]);
@@ -26,8 +27,8 @@ export function AlertsPage() {
   const load = async () => {
     setLoading(true); setError('');
     try {
-      const [a,r,b,d,m] = await Promise.all([alertsApi.list(filter || undefined), alertsApi.rules(), structureApi.listBuildings(), structureApi.listDepartments(), metersApi.list({status:'ACTIVE'})]);
-      setAlerts(a); setRules(r); setBuildings(b); setDepartments(d); setMeters(m);
+      const [a,r,b,d,m,n] = await Promise.all([alertsApi.list(filter || undefined), alertsApi.rules(), structureApi.listBuildings(), structureApi.listDepartments(), metersApi.list({status:'ACTIVE'}), alertsApi.notifications()]);
+      setAlerts(a); setRules(r); setBuildings(b); setDepartments(d); setMeters(m); setNotifications(n);
     } catch(e) { setError(e instanceof Error ? e.message : 'Unable to load alerts.'); }
     finally { setLoading(false); }
   };
@@ -65,6 +66,9 @@ export function AlertsPage() {
         <article className="monitor-kpi"><span>Open alerts</span><strong>{alerts.filter(a=>a.status!=='RESOLVED').length}</strong><small>Requires attention</small></article>
         <article className="monitor-kpi"><span>Critical</span><strong>{alerts.filter(a=>a.severity==='CRITICAL'&&a.status!=='RESOLVED').length}</strong><small>Unresolved critical alerts</small></article>
         <article className="monitor-kpi"><span>Active rules</span><strong>{rules.filter(r=>r.enabled).length}</strong><small>Consumption thresholds</small></article>
+      </section>
+      <section className="billing-panel"><div className="monitor-panel__head"><h2>In-app notifications</h2><span className="muted small">{notifications.filter(n=>!n.readAt).length} unread</span></div>
+        {notifications.length===0?<p className="muted small">No notifications yet.</p>:<div className="billing-history">{notifications.slice(0,8).map(n=><div key={n.id}><span><strong>{n.title}</strong><br/><small>{n.message}</small></span><span>{!n.readAt&&<Button size="sm" variant="ghost" onClick={async()=>{await alertsApi.markRead(n.id);await load();}}>Mark read</Button>}<br/><small>{new Date(n.createdAt).toLocaleString()}</small></span></div>)}</div>}
       </section>
       <section className="billing-panel"><div className="monitor-panel__head"><h2>Alert history</h2><Field label="Status"><SelectInput value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All statuses</option><option value="OPEN">Open</option><option value="ACKNOWLEDGED">Acknowledged</option><option value="INVESTIGATING">Investigating</option><option value="RESOLVED">Resolved</option></SelectInput></Field></div>
         {alerts.length===0 ? <div className="monitor-empty">No alerts found. Create a threshold rule and select Evaluate now, or add a valid meter reading to trigger automatic evaluation.</div> :
