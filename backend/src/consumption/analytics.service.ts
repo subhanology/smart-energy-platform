@@ -81,16 +81,16 @@ export class AnalyticsService {
     const previousTo = new Date(from.getTime() - 1);
     const base = { organizationId, status: 'VALID' as const, consumption: { not: null },
       meter: { organizationId, ...(buildingId ? { buildingId } : {}), ...(departmentId ? { departmentId } : {}) } };
-    const select = { consumption: true, meter: { select: { unit: true, meterType: true, buildingId: true } } };
+    const select = { consumption: true, meter: { select: { unit: true, meterType: true, buildingId: true, departmentId: true } } };
     const [current, previous] = await Promise.all([
       this.prisma.meterReading.findMany({ where: { ...base, readingAt: { gte: from, lte: to } }, select }),
       this.prisma.meterReading.findMany({ where: { ...base, readingAt: { gte: previousFrom, lte: previousTo } }, select }),
     ]);
     const sum = (records: typeof current) => {
-      const submeterBuildings = new Set(records.filter(r=>r.meter.meterType==='SUBMETER').map(r=>`${r.meter.buildingId}|${r.meter.unit}`));
+      const submeterBuildings = new Set(records.filter(r=>r.meter.meterType==='SUBMETER').map(r=>`${r.meter.buildingId}|${departmentId ? r.meter.departmentId ?? 'none' : 'all'}|${r.meter.unit}`));
       const totals = new Map<string, number>();
       for (const r of records) {
-        if (r.meter.meterType==='MAIN' && submeterBuildings.has(`${r.meter.buildingId}|${r.meter.unit}`)) continue;
+        if (r.meter.meterType==='MAIN' && submeterBuildings.has(`${r.meter.buildingId}|${departmentId ? r.meter.departmentId ?? 'none' : 'all'}|${r.meter.unit}`)) continue;
         totals.set(r.meter.unit, (totals.get(r.meter.unit) ?? 0) + n(r.consumption));
       }
       return [...totals].map(([unit, value]) => ({ unit, value }));
