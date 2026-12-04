@@ -57,7 +57,7 @@ export class BudgetsService {
       amount: dto.amount ?? n(current.amount),
       currency: (dto.currency ?? current.currency).toUpperCase(),
       allocationMethod: dto.allocationMethod ?? current.allocationMethod,
-      tariffRate: dto.tariffRate !== undefined ? dto.tariffRate : current.tariffRate === null ? undefined : n(current.tariffRate),
+      tariffRate: dto.allocationMethod === 'ALLOCATED_INVOICE' ? undefined : dto.tariffRate !== undefined ? dto.tariffRate : current.tariffRate === null ? undefined : n(current.tariffRate),
       warningThreshold: dto.warningThreshold ?? n(current.warningThreshold),
     };
     this.validatePeriod(next.periodStart, next.periodEnd);
@@ -136,10 +136,9 @@ export class BudgetsService {
         where: {
           organizationId: budget.organizationId, currency: budget.currency,
           billingPeriodStart: { gte: start }, billingPeriodEnd: { lte: end },
-          OR: [
-            { departmentId: budget.departmentId },
-            { departmentId: null, buildingId: budget.department.buildingId ?? undefined },
-          ],
+          OR: budget.department.building?.id
+            ? [{ departmentId: budget.departmentId }, { departmentId: null, buildingId: budget.department.building.id }]
+            : [{ departmentId: budget.departmentId }],
         },
         select: { id: true, departmentId: true, buildingId: true, meterId: true, totalAmount: true, billingPeriodStart: true, billingPeriodEnd: true },
       });
