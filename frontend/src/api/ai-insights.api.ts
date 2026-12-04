@@ -9,7 +9,7 @@ export type EnergyForecast = {
   id: string; targetType: string; targetName: string; unit: string; modelName: string;
   historyFrom: string; historyTo: string; generatedAt: string; points: ForecastPoint[];
   historyPoints: { id: string; periodStart: string; actualConsumption: string | number }[];
-  budgetRisk?: { available: boolean; reason?: string; risks?: { budgetId: string; name: string; currency: string; budgetAmount: number; allowedEnergy: number | null; forecastConsumption: number; atRisk: boolean }[] } | null;
+  budgetRisk?: { available: boolean; reason?: string; forecastConsumption?: number; allowedEnergy?: number | null; atRisk?: boolean; budgets?: { budgetId: string; name: string; currency: string; budgetAmount: number; allowedEnergy: number | null }[] } | null;
 };
 export type AIAnomaly = {
   id: string; periodStart: string; observedConsumption: string | number;
