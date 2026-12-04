@@ -159,3 +159,11 @@ textarea.input { resize: vertical; }
 .ai-review-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem}
 .monitor-action{display:flex;align-items:end}
 @media(max-width:640px){.ai-forecast-chart{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-review-actions>*{flex:1}}
+
+.ai-forecast-bar__value{width:min(38px,70%);min-height:3px;border-radius:6px 6px 2px 2px;background:#6d9bc7}
+.ai-forecast-bar__value--forecast{background:#8a79c2}
+.ai-chart-legend{display:flex;gap:1rem;flex-wrap:wrap;color:var(--text-muted, #7d8794);font-size:.8rem}
+.ai-chart-legend span{display:flex;align-items:center;gap:.4rem}
+.ai-chart-legend i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.ai-legend-actual{background:#6d9bc7}
+.ai-legend-forecast{background:#8a79c2}
