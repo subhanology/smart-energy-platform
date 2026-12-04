@@ -62,3 +62,14 @@ CREATE INDEX "EnergyForecastPoint_forecastId_periodStart_idx" ON "EnergyForecast
 CREATE UNIQUE INDEX "EnergyAnomaly_readingId_key" ON "EnergyAnomaly"("readingId");
 CREATE INDEX "EnergyAnomaly_organizationId_status_detectedAt_idx" ON "EnergyAnomaly"("organizationId","status","detectedAt");
 CREATE INDEX "EnergyAnomaly_organizationId_meterId_periodStart_idx" ON "EnergyAnomaly"("organizationId","meterId","periodStart");
+
+CREATE TABLE "EnergyForecastHistoryPoint" (
+  "id" UUID NOT NULL,
+  "forecastId" UUID NOT NULL,
+  "periodStart" TIMESTAMP(3) NOT NULL,
+  "actualConsumption" DECIMAL(18,4) NOT NULL,
+  CONSTRAINT "EnergyForecastHistoryPoint_pkey" PRIMARY KEY ("id"),
+  CONSTRAINT "EnergyForecastHistoryPoint_forecastId_fkey" FOREIGN KEY ("forecastId") REFERENCES "EnergyForecast"("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+CREATE UNIQUE INDEX "EnergyForecastHistoryPoint_forecastId_periodStart_key" ON "EnergyForecastHistoryPoint"("forecastId","periodStart");
+CREATE INDEX "EnergyForecastHistoryPoint_forecastId_periodStart_idx" ON "EnergyForecastHistoryPoint"("forecastId","periodStart");
