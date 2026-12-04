@@ -8,6 +8,7 @@ import { CorrectReadingDto } from './dto/correct-reading.dto';
 import { CreateReadingDto, MAX_READING_VALUE } from './dto/create-reading.dto';
 import { ListReadingsQueryDto } from './dto/list-readings-query.dto';
 import { ParsedRow, parseUpload, UploadedFileLike } from './import-parser';
+import { AiInsightsService } from '../ai-insights/ai-insights.service';
 
 type Tx = Prisma.TransactionClient;
 
@@ -42,7 +43,7 @@ export interface ImportRow {
 export class ReadingsService {
   private readonly logger = new Logger(ReadingsService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly aiInsights: AiInsightsService) {}
 
   /* ------------------------------------------------------------- internals */
 
@@ -148,7 +149,7 @@ export class ReadingsService {
     }
     const value = new Prisma.Decimal(dto.readingValue);
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       await this.lockMeter(tx, meter.id);
       if (await tx.meterReading.findFirst({ where: { meterId: meter.id, readingAt } })) throw this.duplicateTime();
 
@@ -162,6 +163,8 @@ export class ReadingsService {
       await this.recalculate(tx, organizationId, meter.id);
       return tx.meterReading.findUniqueOrThrow({ where: { id: created.id }, include: LIST_INCLUDE });
     });
+    void this.aiInsights.detectAnomalies(organizationId, [meter.id]).catch((error) => this.logger.warn('Automatic AI anomaly scan failed', error instanceof Error ? error.message : String(error)));
+    return result;
   }
 
   async correct(organizationId: string, userId: string, id: string, dto: CorrectReadingDto) {
@@ -170,7 +173,7 @@ export class ReadingsService {
     const value = new Prisma.Decimal(dto.readingValue);
     if (value.equals(reading.readingValue)) throw new BadRequestException('The corrected value is the same as the current value.');
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       await this.lockMeter(tx, reading.meterId);
       const { previous, next } = await this.neighbours(tx, reading.meterId, reading.readingAt, reading.id);
 
@@ -190,13 +193,15 @@ export class ReadingsService {
       await this.recalculate(tx, organizationId, reading.meterId);
       return tx.meterReading.findUniqueOrThrow({ where: { id: reading.id }, include: LIST_INCLUDE });
     });
+    void this.aiInsights.detectAnomalies(organizationId, [reading.meterId]).catch((error) => this.logger.warn('Automatic AI anomaly scan failed', error instanceof Error ? error.message : String(error)));
+    return result;
   }
 
   async review(organizationId: string, id: string, decision: 'APPROVE' | 'REJECT') {
     const reading = await this.findReading(organizationId, id);
     if (reading.status !== 'NEEDS_REVIEW') throw new BadRequestException('Only readings that need review can be approved or rejected.');
 
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       await this.lockMeter(tx, reading.meterId);
 
       if (decision === 'REJECT') {
@@ -220,6 +225,8 @@ export class ReadingsService {
       await this.recalculate(tx, organizationId, reading.meterId);
       return tx.meterReading.findUniqueOrThrow({ where: { id }, include: LIST_INCLUDE });
     });
+    void this.aiInsights.detectAnomalies(organizationId, [reading.meterId]).catch((error) => this.logger.warn('Automatic AI anomaly scan failed', error instanceof Error ? error.message : String(error)));
+    return result;
   }
 
   /* --------------------------------------------------------------- import */
@@ -319,6 +326,10 @@ export class ReadingsService {
         const reason = e instanceof ConflictException ? e.message : 'These rows could not be saved. Please try again.';
         meterRows.forEach((r) => failed.set(r.row, reason));
       }
+    }
+
+    if (insertedIds.length) {
+      void this.aiInsights.detectAnomalies(organizationId, [...byMeter.keys()]).catch((error) => this.logger.warn('Automatic AI anomaly scan failed after import', error instanceof Error ? error.message : String(error)));
     }
 
     const flagged = insertedIds.length
