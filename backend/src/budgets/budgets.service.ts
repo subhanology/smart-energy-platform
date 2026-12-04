@@ -6,6 +6,7 @@ import { UpdateBudgetDto } from './dto/update-budget.dto';
 
 const n = (value: Prisma.Decimal | number | null | undefined) => value == null ? 0 : Number(value.toString());
 const dayEnd = (value: Date) => { const d = new Date(value); d.setUTCHours(23, 59, 59, 999); return d; };
+const utcDay = (value: Date) => Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()) / 86400000;
 
 @Injectable()
 export class BudgetsService {
@@ -142,8 +143,8 @@ export class BudgetsService {
       for (const invoice of invoices) {
         const overlapStart = Math.max(start.getTime(), invoice.billingPeriodStart.getTime());
         const overlapEnd = Math.min(end.getTime(), invoice.billingPeriodEnd.getTime());
-        const invoiceDays = Math.max(1, Math.ceil((invoice.billingPeriodEnd.getTime() - invoice.billingPeriodStart.getTime()) / 86400000) + 1);
-        const overlapDays = Math.max(0, Math.ceil((overlapEnd - overlapStart) / 86400000) + 1);
+        const invoiceDays = Math.max(1, utcDay(invoice.billingPeriodEnd) - utcDay(invoice.billingPeriodStart) + 1);
+        const overlapDays = Math.max(0, utcDay(new Date(overlapEnd)) - utcDay(new Date(overlapStart)) + 1);
         if (!overlapDays) continue;
         const periodAmount = n(invoice.totalAmount) * Math.min(1, overlapDays / invoiceDays);
         if (invoice.departmentId === budget.departmentId) {
