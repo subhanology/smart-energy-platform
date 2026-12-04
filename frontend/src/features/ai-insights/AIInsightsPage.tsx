@@ -81,11 +81,18 @@ export function AIInsightsPage() {
 }
 
 function ForecastCard({ forecast }: { forecast: EnergyForecast }) {
-  const max = Math.max(1, ...forecast.points.map(p => value(p.upperBound)));
+  const history = forecast.historyPoints.slice(-14);
+  const entries = [
+    ...history.map(point => ({ id: point.id, at: point.periodStart, amount: value(point.actualConsumption), kind: 'actual' as const })),
+    ...forecast.points.map(point => ({ id: point.id, at: point.periodStart, amount: value(point.predicted), kind: 'forecast' as const })),
+  ];
+  const max = Math.max(1, ...entries.map(point => point.amount));
   return <article className="ai-forecast-card">
     <div className="monitor-panel__head"><div><h3>{forecast.targetName}</h3><p className="muted small">{forecast.targetType.toLowerCase()} · Generated {new Date(forecast.generatedAt).toLocaleString()} · {forecast.modelName}</p></div><strong>{forecast.points.length}-day forecast</strong></div>
-    <div className="ai-forecast-chart">{forecast.points.map(p => <div className="ai-forecast-bar" key={p.id}><div className="ai-forecast-bar__range" style={{ height: `${Math.max(3, value(p.upperBound) / max * 100)}%` }}><i style={{ height: `${value(p.lowerBound) / Math.max(value(p.upperBound), 1) * 100}%` }} /></div><strong>{fmt(p.predicted, forecast.unit)}</strong><small>{date(p.periodStart)}</small>{p.actualConsumption != null && <small>Actual: {fmt(p.actualConsumption, forecast.unit)}</small>}</div>)}</div>
-    <p className="muted small">Historical data: {date(forecast.historyFrom)} – {date(forecast.historyTo)}. Prediction intervals express uncertainty; they are not guarantees.</p>
+    <div className="ai-chart-legend"><span><i className="ai-legend-actual" /> Historical actual</span><span><i className="ai-legend-forecast" /> Predicted</span></div>
+    <div className="ai-forecast-chart">{entries.map(point => <div className="ai-forecast-bar" key={point.id}><div className={`ai-forecast-bar__value ai-forecast-bar__value--${point.kind}`} style={{ height: `${Math.max(3, point.amount / max * 100)}%` }} /><strong>{fmt(point.amount, forecast.unit)}</strong><small>{date(point.at)}</small></div>)}</div>
+    <p className="muted small">Historical data: {date(forecast.historyFrom)} – {date(forecast.historyTo)}. The chart shows the 14 latest actual daily totals alongside future estimates. Prediction intervals express uncertainty; they are not guarantees.</p>
+    <div className="table-wrap"><table className="table"><thead><tr><th>Forecast date</th><th>Predicted</th><th>95% lower</th><th>95% upper</th><th>Actual</th></tr></thead><tbody>{forecast.points.map(point => <tr key={point.id}><td>{date(point.periodStart)}</td><td>{fmt(point.predicted, forecast.unit)}</td><td>{fmt(point.lowerBound, forecast.unit)}</td><td>{fmt(point.upperBound, forecast.unit)}</td><td>{fmt(point.actualConsumption, forecast.unit)}</td></tr>)}</tbody></table></div>
   </article>;
 }
 
