@@ -122,6 +122,7 @@ model Building {
   organization    Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   departments     Department[]
   meters          ElectricityMeter[]
+  aiAnomalies     EnergyAnomaly[]
   alertRules      AlertRule[]
   utilityInvoices UtilityInvoice[]
 
@@ -146,6 +147,7 @@ model Department {
   meters          ElectricityMeter[]
   utilityInvoices UtilityInvoice[]
   energyBudgets   DepartmentEnergyBudget[]
+  aiAnomalies     EnergyAnomaly[]
   alertRules      AlertRule[]
 
   @@unique([organizationId, code])
@@ -557,6 +559,8 @@ model EnergyAnomaly {
   reviewedById        String?         @db.Uuid
   organization        Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   meter               ElectricityMeter @relation(fields: [meterId], references: [id], onDelete: Restrict)
+  building            Building        @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  department          Department?     @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   reading             MeterReading    @relation(fields: [readingId], references: [id], onDelete: Restrict)
   reviewedBy          User?           @relation("AIAnomalyReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
 
