@@ -226,7 +226,7 @@ export class AiInsightsService {
     if (status && !allowed.includes(status)) throw new BadRequestException('Invalid anomaly status.');
     return this.prisma.energyAnomaly.findMany({
       where: { organizationId, ...(status ? { status: status as any } : {}) },
-      include: { meter: { select: { id: true, name: true, meterIdentifier: true, unit: true } }, reading: { select: { readingAt: true } }, reviewedBy: { select: { id: true, fullName: true } } },
+      include: { meter: { select: { id: true, name: true, meterIdentifier: true, unit: true } }, building: { select: { id: true, name: true } }, department: { select: { id: true, name: true } }, reading: { select: { readingAt: true } }, reviewedBy: { select: { id: true, fullName: true } } },
       orderBy: { detectedAt: 'desc' }, take: 200,
     });
   }
@@ -237,7 +237,7 @@ export class AiInsightsService {
     return this.prisma.energyAnomaly.update({
       where: { id },
       data: { status: dto.status, reviewNote: dto.reviewNote?.trim() || null, reviewedAt: new Date(), reviewedById: userId },
-      include: { meter: { select: { id: true, name: true, meterIdentifier: true, unit: true } } },
+      include: { meter: { select: { id: true, name: true, meterIdentifier: true, unit: true } }, building: { select: { id: true, name: true } }, department: { select: { id: true, name: true } } },
     });
   }
 }
