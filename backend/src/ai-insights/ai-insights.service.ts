@@ -92,6 +92,7 @@ export class AiInsightsService {
         targetName, unit, modelName: 'Ordinary least-squares trend with 95% prediction interval',
         historyFrom: series[0].day, historyTo: series[series.length - 1].day,
         points: { create: forecastPoints },
+        historyPoints: { create: series.map(p => ({ periodStart: p.day, actualConsumption: p.value })) },
       },
       include: { points: { orderBy: { periodStart: 'asc' } } },
     });
@@ -115,11 +116,11 @@ export class AiInsightsService {
   }
 
   listForecasts(organizationId: string) {
-    return this.prisma.energyForecast.findMany({ where: { organizationId }, include: { points: { orderBy: { periodStart: 'asc' } } }, orderBy: { generatedAt: 'desc' }, take: 30 });
+    return this.prisma.energyForecast.findMany({ where: { organizationId }, include: { points: { orderBy: { periodStart: 'asc' } }, historyPoints: { orderBy: { periodStart: 'asc' } } }, orderBy: { generatedAt: 'desc' }, take: 30 });
   }
 
   async getForecast(organizationId: string, id: string) {
-    const forecast = await this.prisma.energyForecast.findFirst({ where: { id, organizationId }, include: { points: { orderBy: { periodStart: 'asc' } } } });
+    const forecast = await this.prisma.energyForecast.findFirst({ where: { id, organizationId }, include: { points: { orderBy: { periodStart: 'asc' } }, historyPoints: { orderBy: { periodStart: 'asc' } } } });
     if (!forecast) throw new NotFoundException('Forecast not found.');
     return forecast;
   }
