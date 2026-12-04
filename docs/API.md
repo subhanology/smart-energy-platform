@@ -127,3 +127,13 @@ All routes require authentication and are scoped to the authenticated organizati
 Consumption evaluation uses only VALID readings with non-null calculated consumption. Daily, weekly and monthly windows use UTC calendar boundaries. Building and department totals prefer SUBMETER consumption when available to avoid parent/child double-counting. Unresolved alerts are deduplicated by rule and affected entity; a configurable cooldown suppresses repeat alerts after resolution. New alerts create in-app notifications for active users in the same organization. No email delivery is configured by this module.
 
 Budget evaluation uses the configured budget warning threshold and creates WARNING alerts at the warning percentage and CRITICAL alerts at 100% utilization. For per-unit tariff budgets it uses valid department consumption and the configured tariff. Invoice-allocation budgets currently use same-currency invoices assigned directly to the department.
+
+
+## Benchmark and comparison analytics (Module 9)
+
+All endpoints require authentication. Organization scope is taken from the authenticated session.
+
+- `GET /api/v1/consumption/compare?from&to&buildingId&departmentId` — compare the selected reporting period with the immediately preceding period of equal duration. Returns totals, absolute differences and percentage changes separately for each measurement unit.
+- `GET /api/v1/consumption/benchmark?from&to&dimension` — rank buildings or departments (`dimension=BUILDING|DEPARTMENT`) by valid consumption, with peer averages, rank, share of unit total, contributing meter count and percentage difference from peer average.
+
+Only VALID readings with calculated consumption are used. Parent and submeter readings are not added together: where submeters exist for a building and unit, submeter totals are used instead of main-meter totals. Rankings and comparisons are kept separate by measurement unit. Peer averages compare entities within the same organization and selected date range; they are not external industry standards or regulatory benchmarks. No additional demo records or database tables are required.
