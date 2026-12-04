@@ -469,9 +469,9 @@ model AlertHistory {
 }
 
 
-enum ForecastTargetType { ORGANIZATION BUILDING DEPARTMENT METER }
-enum ForecastGranularity { DAILY }
-enum AIAnomalyStatus { OPEN REVIEWED CONFIRMED DISMISSED }
+enum ForecastTargetType {\n  ORGANIZATION\n  BUILDING\n  DEPARTMENT\n  METER\n}
+enum ForecastGranularity {\n  DAILY\n}
+enum AIAnomalyStatus {\n  OPEN\n  REVIEWED\n  CONFIRMED\n  DISMISSED\n}
 
 model EnergyForecast {
   id String @id @default(uuid()) @db.Uuid
