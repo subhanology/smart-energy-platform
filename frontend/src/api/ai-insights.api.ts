@@ -15,7 +15,7 @@ export type AIAnomaly = {
   id: string; periodStart: string; observedConsumption: string | number;
   expectedConsumption: string | number; deviationPercent: string | number;
   severity: 'INFO' | 'WARNING' | 'CRITICAL'; explanation: string;
-  indicators: Record<string, unknown>; status: 'OPEN' | 'REVIEWED' | 'CONFIRMED' | 'DISMISSED';
+  indicators: Record<string, unknown>; building: { id: string; name: string }; department: { id: string; name: string } | null; status: 'OPEN' | 'REVIEWED' | 'CONFIRMED' | 'DISMISSED';
   reviewNote?: string | null; meter: { id: string; name: string; meterIdentifier: string; unit: string };
 };
 export const aiInsightsApi = {
