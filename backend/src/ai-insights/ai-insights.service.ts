@@ -152,8 +152,8 @@ export class AiInsightsService {
     return { evaluatedPoints: evaluated, message: 'Forecasts were compared with valid actual readings where readings were available.' };
   }
 
-  async detectAnomalies(organizationId: string) {
-    const meters = await this.prisma.electricityMeter.findMany({ where: { organizationId, status: 'ACTIVE' }, select: { id: true, name: true, meterIdentifier: true, unit: true, buildingId: true, departmentId: true, building: { select: { name: true } }, department: { select: { name: true } } } });
+  async detectAnomalies(organizationId: string, meterIds?: string[]) {
+    const meters = await this.prisma.electricityMeter.findMany({ where: { organizationId, status: 'ACTIVE', ...(meterIds?.length ? { id: { in: meterIds } } : {}) }, select: { id: true, name: true, meterIdentifier: true, unit: true, buildingId: true, departmentId: true, building: { select: { name: true } }, department: { select: { name: true } } } });
     let detected = 0, evaluated = 0;
     const cutoff = addDays(dayStart(new Date()), -30);
     for (const meter of meters) {
