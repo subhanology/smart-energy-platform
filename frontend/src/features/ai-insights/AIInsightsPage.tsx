@@ -52,7 +52,6 @@ export function AIInsightsPage() {
     };
     return run(() => aiInsightsApi.createForecast(body), r => `Forecast generated for ${r.targetName}.`);
   };
-  const latest = forecasts.data?.[0];
 
   return <>
     <PageHeader title="AI forecasting & anomaly detection" description="Explore estimated future consumption and investigate unusual usage patterns from validated meter data." />
