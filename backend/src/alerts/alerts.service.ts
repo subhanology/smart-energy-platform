@@ -43,15 +43,27 @@ export class AlertsService {
   async updateRule(orgId: string, id: string, dto: UpdateAlertRuleDto) {
     const current = await this.prisma.alertRule.findFirst({ where: { id, organizationId: orgId } });
     if (!current) throw new NotFoundException('Alert rule not found.');
-    const merged = { ...current, ...dto };
-    await this.validateTarget(orgId, {
-      name: merged.name, targetType: merged.targetType, meterId: merged.meterId ?? undefined,
-      buildingId: merged.buildingId ?? undefined, departmentId: merged.departmentId ?? undefined,
-      period: merged.period, threshold: num(merged.threshold), severity: merged.severity,
-      cooldownMinutes: merged.cooldownMinutes,
-    });
+    const targetType = dto.targetType ?? current.targetType;
+    const targetChanged = dto.targetType !== undefined || dto.meterId !== undefined || dto.buildingId !== undefined || dto.departmentId !== undefined;
+    const meterId = targetType === 'METER' ? (dto.meterId ?? (current.targetType === 'METER' ? current.meterId : null)) : null;
+    const buildingId = targetType === 'BUILDING' ? (dto.buildingId ?? (current.targetType === 'BUILDING' ? current.buildingId : null)) : null;
+    const departmentId = targetType === 'DEPARTMENT' ? (dto.departmentId ?? (current.targetType === 'DEPARTMENT' ? current.departmentId : null)) : null;
+    if (targetChanged) {
+      await this.validateTarget(orgId, {
+        name: dto.name ?? current.name, targetType, meterId: meterId ?? undefined,
+        buildingId: buildingId ?? undefined, departmentId: departmentId ?? undefined,
+        period: dto.period ?? current.period, threshold: dto.threshold ?? num(current.threshold),
+        severity: dto.severity ?? current.severity, cooldownMinutes: dto.cooldownMinutes ?? current.cooldownMinutes,
+      });
+    }
     return this.prisma.alertRule.update({ where: { id }, data: {
-      ...dto, threshold: dto.threshold, updatedAt: new Date(),
+      ...(dto.name !== undefined && { name: dto.name }),
+      ...(targetChanged && { targetType, meterId, buildingId, departmentId }),
+      ...(dto.period !== undefined && { period: dto.period }),
+      ...(dto.threshold !== undefined && { threshold: dto.threshold }),
+      ...(dto.severity !== undefined && { severity: dto.severity }),
+      ...(dto.cooldownMinutes !== undefined && { cooldownMinutes: dto.cooldownMinutes }),
+      ...(dto.enabled !== undefined && { enabled: dto.enabled }),
     }});
   }
 
