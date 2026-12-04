@@ -15,6 +15,7 @@ import { ReadingsModule } from './readings/readings.module';
 import { UsersModule } from './users/users.module';
 import { BudgetsModule } from './budgets/budgets.module';
 import { AlertsModule } from './alerts/alerts.module';
+import { AiInsightsModule } from './ai-insights/ai-insights.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { AlertsModule } from './alerts/alerts.module';
     BillingModule,
     BudgetsModule,
     AlertsModule,
+    AiInsightsModule,
   ],
   providers: [
     // Authentication applies globally; organization scoping is enforced in each service.
