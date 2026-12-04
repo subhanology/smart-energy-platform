@@ -163,7 +163,7 @@ export class ReadingsService {
       await this.recalculate(tx, organizationId, meter.id);
       return tx.meterReading.findUniqueOrThrow({ where: { id: created.id }, include: LIST_INCLUDE });
     });
-    void this.aiInsights.detectAnomalies(organizationId, [meter.id]).catch((error) => this.logger.warn('Automatic AI anomaly scan failed', error instanceof Error ? error.message : String(error)));
+    void Promise.all([this.aiInsights.detectAnomalies(organizationId, [meter.id]), this.aiInsights.evaluateForecasts(organizationId)]).catch((error) => this.logger.warn('Automatic AI analysis failed', error instanceof Error ? error.message : String(error)));
     return result;
   }
 
@@ -193,7 +193,7 @@ export class ReadingsService {
       await this.recalculate(tx, organizationId, reading.meterId);
       return tx.meterReading.findUniqueOrThrow({ where: { id: reading.id }, include: LIST_INCLUDE });
     });
-    void this.aiInsights.detectAnomalies(organizationId, [reading.meterId]).catch((error) => this.logger.warn('Automatic AI anomaly scan failed', error instanceof Error ? error.message : String(error)));
+    void Promise.all([this.aiInsights.detectAnomalies(organizationId, [reading.meterId]), this.aiInsights.evaluateForecasts(organizationId)]).catch((error) => this.logger.warn('Automatic AI analysis failed', error instanceof Error ? error.message : String(error)));
     return result;
   }
 
@@ -329,7 +329,7 @@ export class ReadingsService {
     }
 
     if (insertedIds.length) {
-      void this.aiInsights.detectAnomalies(organizationId, [...byMeter.keys()]).catch((error) => this.logger.warn('Automatic AI anomaly scan failed after import', error instanceof Error ? error.message : String(error)));
+      void Promise.all([this.aiInsights.detectAnomalies(organizationId, [...byMeter.keys()]), this.aiInsights.evaluateForecasts(organizationId)]).catch((error) => this.logger.warn('Automatic AI analysis failed after import', error instanceof Error ? error.message : String(error)));
     }
 
     const flagged = insertedIds.length
