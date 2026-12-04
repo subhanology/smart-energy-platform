@@ -1,6 +1,6 @@
 # Smart Energy Management & Consumption Analytics Platform
 
-React + TypeScript + Vite frontend, NestJS backend, PostgreSQL + Prisma. The current implementation includes Modules 1–10:
+React + TypeScript + Vite frontend, NestJS backend, PostgreSQL + Prisma. The current implementation includes Modules 1–11:
 
 1. Authentication and user management
 2. Organization, building and department management
@@ -12,6 +12,7 @@ React + TypeScript + Vite frontend, NestJS backend, PostgreSQL + Prisma. The cur
 8. Thresholds and alerts
 9. Benchmark and period-comparison analytics
 10. Energy efficiency reporting
+11. AI energy forecasting and abnormal usage detection
 
 ## Architecture
 
@@ -130,3 +131,7 @@ Open **Energy → Efficiency reports** to review valid consumption, changes agai
 ## Module 9 — Benchmark and comparison analytics
 
 Open **Energy → Benchmark analytics** to compare a selected period with the immediately preceding equal-duration period and rank buildings or departments against organization peers. The module uses existing valid meter consumption, keeps measurement units separate, and avoids adding main-meter and submeter values together. It does not create demo data or require a database migration. See [docs/MODULE_9.md](docs/MODULE_9.md).
+
+## Module 11 — AI forecasting and anomaly detection
+
+Open **Energy → AI forecasting** to generate 7-, 14- or 30-day daily consumption estimates, compare forecasts with historical actuals, review approximate prediction intervals and inspect potential department budget risks. The same page provides AI-detected unusual usage findings separately from Module 8 threshold alerts, with review outcomes and investigation notes. New or corrected readings trigger background anomaly analysis and forecast evaluation. See [docs/MODULE_11.md](docs/MODULE_11.md) for model behavior, endpoints, limitations and migration instructions.
