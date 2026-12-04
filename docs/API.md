@@ -104,6 +104,6 @@ All endpoints require authentication and are scoped to the authenticated organiz
 
 Allocation methods:
 - `PER_UNIT_TARIFF`: valid department meter consumption multiplied by the configured tariff rate in the budget currency per meter unit. Requires `tariffRate`.
-- `ALLOCATED_INVOICE`: eligible same-currency utility invoice costs are assigned directly when an invoice names the department, or allocated by department consumption for building-level invoices. Invoice billing periods must fall within the budget period. No cross-currency conversion is performed.
+- `ALLOCATED_INVOICE`: eligible same-currency utility invoice costs are assigned directly when an invoice names the department, or allocated by department consumption for building-level invoices. Invoice billing periods may overlap the budget period; costs are prorated by overlapping calendar days. Meter-specific invoices are assigned to the meter's department. For building-level shares, submeter consumption is preferred when available, otherwise main-meter consumption is used. No cross-currency conversion is performed.
 
 Utilization is actual expenditure / budget amount × 100. Remaining balance is budget amount minus actual expenditure; variance is actual expenditure minus budget amount. Status is `APPROACHING` at the configured warning percentage (default 80%), and `EXCEEDED` at 100% or above. Different budgets and currencies are reported independently.
