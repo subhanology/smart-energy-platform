@@ -86,17 +86,18 @@ export class AiInsightsService {
     const targetType = dto.meterId ? 'METER' : dto.buildingId ? 'BUILDING' : dto.departmentId ? 'DEPARTMENT' : 'ORGANIZATION';
     const target = meters[0];
     const targetName = dto.meterId ? target.name : dto.buildingId ? target.building.name : dto.departmentId ? target.department?.name ?? 'Department' : 'Entire organization';
+    const budgetRisk = await this.budgetRiskForScope(organizationId, dto.departmentId, dto.buildingId, forecastPoints);
     const created = await this.prisma.energyForecast.create({
       data: {
         organizationId, targetType, targetId: dto.meterId ?? dto.buildingId ?? dto.departmentId ?? null,
         targetName, unit, modelName: 'Ordinary least-squares trend with 95% prediction interval',
         historyFrom: series[0].day, historyTo: series[series.length - 1].day,
+        budgetRisk: budgetRisk === null ? Prisma.DbNull : budgetRisk as Prisma.InputJsonValue,
         points: { create: forecastPoints },
         historyPoints: { create: series.map(p => ({ periodStart: p.day, actualConsumption: p.value })) },
       },
-      include: { points: { orderBy: { periodStart: 'asc' } } },
+      include: { points: { orderBy: { periodStart: 'asc' } }, historyPoints: { orderBy: { periodStart: 'asc' } } },
     });
-    const budgetRisk = await this.budgetRiskForScope(organizationId, dto.departmentId, dto.buildingId, forecastPoints);
     return { ...created, history: series, method: 'Linear trend fitted to daily valid consumption totals. Missing dates are not filled with fabricated readings.', confidence: 'Approximate 95% prediction interval based on historical residual variation; not a guarantee.', budgetRisk };
   }
 
