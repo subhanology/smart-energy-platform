@@ -501,10 +501,22 @@ model EnergyForecast {
   historyTo      DateTime
   generatedAt    DateTime             @default(now())
   points         EnergyForecastPoint[]
+  historyPoints  EnergyForecastHistoryPoint[]
   organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
   @@index([organizationId, generatedAt])
   @@index([organizationId, targetType, targetId, generatedAt])
+}
+
+model EnergyForecastHistoryPoint {
+  id                String         @id @default(uuid()) @db.Uuid
+  forecastId        String         @db.Uuid
+  periodStart       DateTime
+  actualConsumption Decimal        @db.Decimal(18, 4)
+  forecast          EnergyForecast @relation(fields: [forecastId], references: [id], onDelete: Cascade)
+
+  @@unique([forecastId, periodStart])
+  @@index([forecastId, periodStart])
 }
 
 model EnergyForecastPoint {
