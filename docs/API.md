@@ -1,4 +1,4 @@
-# API reference (Modules 1-7)
+# API reference (Modules 1-8)
 
 Base URL `http://localhost:3000/api/v1`. JSON everywhere except the import endpoints (`multipart/form-data`).
 All routes need `Authorization: Bearer <access token>` unless marked **public**.
@@ -107,3 +107,23 @@ Allocation methods:
 - `ALLOCATED_INVOICE`: eligible same-currency utility invoice costs are assigned directly when an invoice names the department, or allocated by department consumption for building-level invoices. Invoice billing periods may overlap the budget period; costs are prorated by overlapping calendar days. Meter-specific invoices are assigned to the meter's department. For building-level shares, submeter consumption is preferred when available, otherwise main-meter consumption is used. No cross-currency conversion is performed.
 
 Utilization is actual expenditure / budget amount × 100. Remaining balance is budget amount minus actual expenditure; variance is actual expenditure minus budget amount. Status is `APPROACHING` at the configured warning percentage (default 80%), and `EXCEEDED` at 100% or above. Different budgets and currencies are reported independently.
+
+
+## Thresholds and alerts (Module 8)
+
+All routes require authentication and are scoped to the authenticated organization.
+
+- `GET /api/v1/alerts/rules` — list consumption threshold rules.
+- `POST /api/v1/alerts/rules` — create a meter, building, or department threshold rule. Fields: `name`, `targetType`, exactly one matching target ID, `period` (`DAILY|WEEKLY|MONTHLY`), `threshold`, optional `severity` and `cooldownMinutes`.
+- `PATCH /api/v1/alerts/rules/:id` — update a rule or enable/disable it.
+- `GET /api/v1/alerts?status` — list alerts, optionally filtered by status.
+- `POST /api/v1/alerts/evaluate` — evaluate enabled consumption rules and active department budgets immediately.
+- `GET /api/v1/alerts/:id` — alert detail and history.
+- `PATCH /api/v1/alerts/:id` — acknowledge, investigate, resolve/reopen, assign to an active organization user, and record a note.
+- `GET /api/v1/alerts/:id/history` — immutable alert activity history.
+- `GET /api/v1/notifications` — current user's in-app notifications.
+- `PATCH /api/v1/notifications/:id/read` — mark a notification as read.
+
+Consumption evaluation uses only VALID readings with non-null calculated consumption. Daily, weekly and monthly windows use UTC calendar boundaries. Building and department totals prefer SUBMETER consumption when available to avoid parent/child double-counting. Unresolved alerts are deduplicated by rule and affected entity; a configurable cooldown suppresses repeat alerts after resolution. New alerts create in-app notifications for active users in the same organization. No email delivery is configured by this module.
+
+Budget evaluation uses the configured budget warning threshold and creates WARNING alerts at the warning percentage and CRITICAL alerts at 100% utilization. For per-unit tariff budgets it uses valid department consumption and the configured tariff. Invoice-allocation budgets currently use same-currency invoices assigned directly to the department.
