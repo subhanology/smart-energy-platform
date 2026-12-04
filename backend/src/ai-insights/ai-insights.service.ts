@@ -62,17 +62,18 @@ export class AiInsightsService {
       throw new BadRequestException(`At least 14 days with valid consumption readings are required. This scope currently has ${series.length} days.`);
     }
     const horizon = dto.horizonDays ?? 7;
-    const xMean = (series.length - 1) / 2;
-    const yMean = series.reduce((s, p) => s + p.value, 0) / series.length;
+    const xValues = series.map(p => Math.round((p.day.getTime() - series[0].day.getTime()) / 86400000));
+    const xMean = xValues.reduce((sum, x) => sum + x, 0) / xValues.length;
+    const yMean = series.reduce((sum, p) => sum + p.value, 0) / series.length;
     let numerator = 0, denominator = 0;
-    series.forEach((p, i) => { numerator += (i - xMean) * (p.value - yMean); denominator += (i - xMean) ** 2; });
+    series.forEach((p, i) => { numerator += (xValues[i] - xMean) * (p.value - yMean); denominator += (xValues[i] - xMean) ** 2; });
     const slope = denominator ? numerator / denominator : 0;
     const intercept = yMean - slope * xMean;
-    const residuals = series.map((p, i) => p.value - (intercept + slope * i));
+    const residuals = series.map((p, i) => p.value - (intercept + slope * xValues[i]));
     const residualMean = residuals.reduce((s, v) => s + v, 0) / residuals.length;
     const residualStd = Math.sqrt(residuals.reduce((s, v) => s + (v - residualMean) ** 2, 0) / Math.max(1, residuals.length - 2));
     const forecastPoints = Array.from({ length: horizon }, (_, i) => {
-      const index = series.length + i;
+      const index = xValues[xValues.length - 1] + i + 1;
       const predicted = Math.max(0, intercept + slope * index);
       const uncertainty = 1.96 * residualStd * Math.sqrt(1 + (1 / series.length) + ((index - xMean) ** 2 / Math.max(1, denominator)));
       return {
@@ -166,14 +167,22 @@ export class AiInsightsService {
         const current = readings[i];
         if (current.readingAt < cutoff) continue;
         evaluated++;
-        const baseline = readings.slice(Math.max(0, i - 28), i).map(r => numberOf(r.consumption));
-        if (baseline.length < 7) continue;
-        const expected = median(baseline);
+        const intervalDays = Math.max(1 / 24, (current.readingAt.getTime() - readings[i - 1].readingAt.getTime()) / 86400000);
+        const baselineStart = Math.max(1, i - 28);
+        const baselineRates = readings.slice(baselineStart, i).map((r, offset) => {
+          const index = baselineStart + offset;
+          const days = Math.max(1 / 24, (r.readingAt.getTime() - readings[index - 1].readingAt.getTime()) / 86400000);
+          return numberOf(r.consumption) / days;
+        });
+        if (baselineRates.length < 7) continue;
+        const expectedRate = median(baselineRates);
+        const expected = expectedRate * intervalDays;
         const observed = numberOf(current.consumption);
-        const deviations = baseline.map(v => Math.abs(v - expected));
+        const observedRate = observed / intervalDays;
+        const deviations = baselineRates.map(v => Math.abs(v - expectedRate));
         const mad = median(deviations);
-        const robustZ = mad > 0 ? 0.6745 * (observed - expected) / mad : (expected > 0 ? (observed - expected) / expected : 0);
-        const deviationPercent = expected > 0 ? ((observed - expected) / expected) * 100 : observed > 0 ? 100 : 0;
+        const robustZ = mad > 0 ? 0.6745 * (observedRate - expectedRate) / mad : (expectedRate > 0 ? (observedRate - expectedRate) / expectedRate : 0);
+        const deviationPercent = expectedRate > 0 ? ((observedRate - expectedRate) / expectedRate) * 100 : observedRate > 0 ? 100 : 0;
         if (observed <= expected || (robustZ < 3.5 && deviationPercent < 50)) continue;
         const existing = await this.prisma.energyAnomaly.findUnique({ where: { readingId: current.id }, select: { id: true } });
         if (existing) continue;
@@ -183,7 +192,7 @@ export class AiInsightsService {
           periodStart: current.readingAt, observedConsumption: observed, expectedConsumption: expected,
           deviationPercent, severity,
           explanation: `Consumption for ${meter.name} was ${observed.toFixed(2)} ${meter.unit}, compared with a historical median of ${expected.toFixed(2)} ${meter.unit}. This is an unusual increase; the system cannot determine its physical cause.`,
-          indicators: { baselineIntervals: baseline.length, median: expected, medianAbsoluteDeviation: mad, robustZScore: Number(robustZ.toFixed(3)), increasePercent: Number(deviationPercent.toFixed(2)), unit: meter.unit },
+          indicators: { baselineIntervals: baselineRates.length, intervalDays: Number(intervalDays.toFixed(2)), expectedDailyRate: Number(expectedRate.toFixed(4)), medianAbsoluteDeviation: mad, robustZScore: Number(robustZ.toFixed(3)), increasePercent: Number(deviationPercent.toFixed(2)), unit: meter.unit },
         } });
         if (created) detected++;
       }
