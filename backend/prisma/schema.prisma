@@ -33,6 +33,9 @@ model Organization {
   departments      Department[]
   utilityInvoices  UtilityInvoice[]
   energyBudgets    DepartmentEnergyBudget[]
+  alertRules       AlertRule[]
+  alerts           Alert[]
+  notifications    InAppNotification[]
 
   @@index([name])
 }
@@ -55,6 +58,10 @@ model User {
   readingCorrections MeterReadingCorrection[]
   department         Department?              @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   departmentId       String?                  @db.Uuid
+  createdAlertRules  AlertRule[]               @relation("AlertRuleCreator")
+  assignedAlerts     Alert[]                   @relation("AlertAssignee")
+  alertHistory       AlertHistory[]            @relation("AlertHistoryActor")
+  notifications      InAppNotification[]
 
   @@index([organizationId])
   @@index([organizationId, status])
@@ -135,6 +142,7 @@ model Department {
   meters          ElectricityMeter[]
   utilityInvoices UtilityInvoice[]
   energyBudgets   DepartmentEnergyBudget[]
+  alertRules      AlertRule[]
 
   @@unique([organizationId, code])
   @@index([organizationId, status])
@@ -175,6 +183,7 @@ model ElectricityMeter {
   parentMeter      ElectricityMeter?  @relation("MeterHierarchy", fields: [parentMeterId], references: [id], onDelete: SetNull)
   subMeters        ElectricityMeter[] @relation("MeterHierarchy")
   readings         MeterReading[]
+  alertRules       AlertRule[]
 
   @@unique([organizationId, meterIdentifier])
   @@index([organizationId, buildingId, status])
@@ -339,4 +348,133 @@ model DepartmentEnergyBudgetRevision {
 
   @@unique([budgetId, version])
   @@index([organizationId, budgetId, changedAt])
+}
+
+
+enum AlertTargetType {
+  METER
+  BUILDING
+  DEPARTMENT
+}
+
+enum AlertPeriod {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum AlertSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+enum AlertStatus {
+  OPEN
+  ACKNOWLEDGED
+  INVESTIGATING
+  RESOLVED
+}
+
+enum AlertType {
+  CONSUMPTION_THRESHOLD
+  BUDGET_WARNING
+  BUDGET_EXCEEDED
+}
+
+enum AlertHistoryAction {
+  CREATED
+  ACKNOWLEDGED
+  ASSIGNED
+  INVESTIGATING
+  RESOLVED
+  REOPENED
+}
+
+model AlertRule {
+  id                 String          @id @default(uuid()) @db.Uuid
+  organizationId     String          @db.Uuid
+  name               String
+  targetType         AlertTargetType
+  meterId            String?         @db.Uuid
+  buildingId         String?         @db.Uuid
+  departmentId       String?         @db.Uuid
+  period             AlertPeriod
+  threshold          Decimal         @db.Decimal(18, 4)
+  severity           AlertSeverity   @default(WARNING)
+  cooldownMinutes    Int             @default(1440)
+  enabled            Boolean         @default(true)
+  createdById        String          @db.Uuid
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  organization       Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  meter              ElectricityMeter? @relation(fields: [meterId], references: [id], onDelete: Restrict)
+  building           Building?       @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  department         Department?     @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  createdBy          User            @relation("AlertRuleCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  alerts             Alert[]
+
+  @@index([organizationId, enabled, targetType])
+}
+
+model Alert {
+  id                 String       @id @default(uuid()) @db.Uuid
+  organizationId     String       @db.Uuid
+  ruleId             String?      @db.Uuid
+  type               AlertType
+  severity           AlertSeverity
+  status             AlertStatus  @default(OPEN)
+  title              String
+  description        String
+  entityType         AlertTargetType
+  entityId           String       @db.Uuid
+  observedValue      Decimal?     @db.Decimal(18, 4)
+  thresholdValue     Decimal?     @db.Decimal(18, 4)
+  periodStart        DateTime?
+  periodEnd          DateTime?
+  assignedToId       String?      @db.Uuid
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  resolvedAt         DateTime?
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  rule               AlertRule?   @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  assignedTo         User?        @relation("AlertAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  history            AlertHistory[]
+  notifications      InAppNotification[]
+
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, entityType, entityId, status])
+  @@index([ruleId, entityId, createdAt])
+}
+
+model AlertHistory {
+  id                 String             @id @default(uuid()) @db.Uuid
+  alertId             String             @db.Uuid
+  action              AlertHistoryAction
+  fromStatus          AlertStatus?
+  toStatus            AlertStatus?
+  note                String?
+  assignedToId        String?            @db.Uuid
+  changedById         String             @db.Uuid
+  createdAt           DateTime           @default(now())
+  alert               Alert              @relation(fields: [alertId], references: [id], onDelete: Restrict)
+  changedBy           User               @relation("AlertHistoryActor", fields: [changedById], references: [id], onDelete: Restrict)
+
+  @@index([alertId, createdAt])
+}
+
+model InAppNotification {
+  id                 String       @id @default(uuid()) @db.Uuid
+  organizationId     String       @db.Uuid
+  userId             String       @db.Uuid
+  alertId            String?      @db.Uuid
+  title              String
+  message            String
+  readAt             DateTime?
+  createdAt          DateTime     @default(now())
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user               User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  alert              Alert?       @relation(fields: [alertId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, userId, readAt, createdAt])
 }
