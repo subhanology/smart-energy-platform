@@ -24,8 +24,8 @@ The forecast checks active department budgets using the `PER_UNIT_TARIFF` alloca
 - Findings: `GET /api/v1/ai-insights/anomalies?status=OPEN`
 - Review: `PATCH /api/v1/ai-insights/anomalies/:id/review`
 - New, corrected, approved/rejected, and imported readings trigger an asynchronous scan for the affected meter(s). The scan is also available manually.
-- The detector compares each recent valid interval's consumption rate with the median rate from up to 28 earlier intervals. It requires at least 7 baseline intervals and flags an increase when the robust deviation score is at least 3.5 or the rate is at least 50% above the baseline. Findings from the latest 30 days are considered.
-- Each finding records the affected meter, building, department (if assigned), reading, observed and expected consumption, deviation, severity, indicators and explanation.
+- The detector compares each recent valid interval's consumption rate with the median rate from up to 28 earlier intervals. It requires at least 7 baseline intervals and flags a two-sided deviation when the absolute robust deviation score is at least 3.5 or the absolute rate deviation is at least 50% from the baseline. Findings from the latest 30 days are considered.
+- Each finding records the affected meter, building, department (if assigned), reading, observed and expected consumption, deviation, severity, indicators and explanation. An in-app notification is created for active users in the same organization.
 - Findings use a separate `EnergyAnomaly` data model and are not mixed with Module 8 rule-based threshold alerts.
 - Users can mark a finding reviewed, confirmed, or dismissed and save an investigation note.
 
