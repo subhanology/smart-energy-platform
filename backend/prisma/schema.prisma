@@ -221,6 +221,7 @@ model MeterReading {
   meter             ElectricityMeter         @relation(fields: [meterId], references: [id], onDelete: Restrict)
   submittedBy       User                     @relation(fields: [submittedById], references: [id], onDelete: Restrict)
   corrections       MeterReadingCorrection[]
+  aiAnomaly         EnergyAnomaly?
 
   @@unique([meterId, readingAt])
   @@index([organizationId, meterId, readingAt])
