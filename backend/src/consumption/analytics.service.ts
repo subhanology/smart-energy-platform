@@ -172,13 +172,12 @@ export class AnalyticsService {
     };
     const buildingPerformance = present(currentBuildings, previousBuildings);
     const departmentPerformance = present(currentDepartments, previousDepartments);
-    const units = new Set([...current, ...previous].map(record => record.meter.unit));
+    const previousBuildingRows = present(previousBuildings, new Map());
+    const units = new Set([...buildingPerformance, ...previousBuildingRows].map(row => row.unit));
     const totalByUnit = [...units].sort().map(unit => {
-      const now = current.filter(record => record.meter.unit === unit);
-      const before = previous.filter(record => record.meter.unit === unit);
-      const sum = (items: typeof current) => items.reduce((total, record) => total+n(record.consumption), 0);
-      const value = sum(now), old = sum(before);
-      return { unit, consumption: value, previousConsumption: old, changePercent: old ? ((value-old)/old)*100 : null };
+      const now = buildingPerformance.filter(row => row.unit === unit).reduce((sum,row) => sum+row.consumption,0);
+      const old = previousBuildingRows.filter(row => row.unit === unit).reduce((sum,row) => sum+row.consumption,0);
+      return { unit, consumption: now, previousConsumption: old, changePercent: old ? ((now-old)/old)*100 : null };
     });
     const observations: string[] = [];
     for (const total of totalByUnit) {
