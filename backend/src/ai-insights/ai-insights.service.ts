@@ -86,7 +86,9 @@ export class AiInsightsService {
     const targetType = dto.meterId ? 'METER' : dto.buildingId ? 'BUILDING' : dto.departmentId ? 'DEPARTMENT' : 'ORGANIZATION';
     const target = meters[0];
     const targetName = dto.meterId ? target.name : dto.buildingId ? target.building.name : dto.departmentId ? target.department?.name ?? 'Department' : 'Entire organization';
-    const budgetRisk = await this.budgetRiskForScope(organizationId, dto.departmentId, dto.buildingId, forecastPoints);
+    const riskDepartmentId = dto.departmentId ?? (dto.meterId ? target.departmentId ?? undefined : undefined);
+    const riskBuildingId = dto.buildingId ?? (dto.meterId && !riskDepartmentId ? target.buildingId : undefined);
+    const budgetRisk = await this.budgetRiskForScope(organizationId, riskDepartmentId, riskBuildingId, forecastPoints);
     const created = await this.prisma.energyForecast.create({
       data: {
         organizationId, targetType, targetId: dto.meterId ?? dto.buildingId ?? dto.departmentId ?? null,
