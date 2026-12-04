@@ -100,7 +100,7 @@ export class BudgetsService {
     if (filters.to) {
       const to = dayEnd(new Date(filters.to));
       if (!Number.isFinite(to.getTime())) throw new BadRequestException('Invalid to date.');
-      where.periodStart = { ...(where.periodStart as Prisma.DateTimeFilter ?? {}), lte: to };
+      where.periodStart = { lte: to };
     }
     const budgets = await this.prisma.departmentEnergyBudget.findMany({
       where, include: { department: { select: { id: true, name: true, code: true, building: { select: { id: true, name: true } } } } },
