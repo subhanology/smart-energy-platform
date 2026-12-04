@@ -15,6 +15,7 @@ import { UsersPage } from '../features/users/UsersPage';
 import { BudgetsPage } from '../features/budgets/BudgetsPage';
 import { AlertsPage } from '../features/alerts/AlertsPage';
 import { AnalyticsPage } from '../features/analytics/AnalyticsPage';
+import { EfficiencyReportPage } from '../features/efficiency/EfficiencyReportPage';
 import type { Permission } from '../lib/permissions';
 
 export interface AppRoute {
@@ -48,4 +49,5 @@ export const privateRoutes: AppRoute[] = [
   { path: '/budgets', title: 'Department budgets', group: 'Finance', element: <BudgetsPage /> },
   { path: '/alerts', title: 'Thresholds & alerts', group: 'Energy', element: <AlertsPage /> },
   { path: '/analytics', title: 'Benchmark analytics', group: 'Energy', element: <AnalyticsPage /> },
+  { path: '/efficiency-reports', title: 'Efficiency reports', group: 'Energy', element: <EfficiencyReportPage /> },
 ];

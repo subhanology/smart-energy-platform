@@ -1,4 +1,4 @@
-# API reference (Modules 1-8)
+# API reference (Modules 1-10)
 
 Base URL `http://localhost:3000/api/v1`. JSON everywhere except the import endpoints (`multipart/form-data`).
 All routes need `Authorization: Bearer <access token>` unless marked **public**.
@@ -137,3 +137,14 @@ All endpoints require authentication. Organization scope is taken from the authe
 - `GET /api/v1/consumption/benchmark?from&to&dimension` — rank buildings or departments (`dimension=BUILDING|DEPARTMENT`) by valid consumption, with peer averages, rank, share of unit total, contributing meter count and percentage difference from peer average.
 
 Only VALID readings with calculated consumption are used. Parent and submeter readings are not added together: where submeters exist for a building and unit, submeter totals are used instead of main-meter totals. Rankings and comparisons are kept separate by measurement unit. Peer averages compare entities within the same organization and selected date range; they are not external industry standards or regulatory benchmarks. No additional demo records or database tables are required.
+
+
+## Energy efficiency reporting (Module 10)
+
+All routes require authentication and are scoped to the authenticated organization.
+
+- `GET /api/v1/consumption/efficiency-report?from&to&buildingId&departmentId` — organization energy-efficiency report for a selected date range, optionally filtered by building and/or department. Returns valid consumption interval counts, active meters, readings needing review, totals by measurement unit, current-versus-previous equal-duration period changes, building and department performance, average consumption per contributing meter, unit share and data-based observations.
+
+The report uses only VALID readings with non-null calculated consumption. Readings needing review are excluded. Parent and submeter readings are not added together; submeter consumption is preferred for the same entity and unit. Measurement units remain separate. Average per meter is descriptive only: this project dataset does not include floor area, occupancy, production output or external industry standards, so the report does not claim a normalized energy-intensity score or certify regulatory/industry efficiency.
+
+The frontend report is available at **Energy → Efficiency reports** and supports CSV export. No new database tables, migrations or demo records are required.
