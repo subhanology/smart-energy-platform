@@ -1,4 +1,3 @@
-import { Type } from 'class-transformer';
 import { IsDateString, IsIn, IsNumber, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
 import { Trim } from '../../common/validation/decorators';
 
