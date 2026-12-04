@@ -197,7 +197,23 @@ export class AiInsightsService {
           explanation: `Consumption for ${meter.name} was ${observed.toFixed(2)} ${meter.unit}, compared with a historical median of ${expected.toFixed(2)} ${meter.unit}. This is an unusual deviation; the system cannot determine its physical cause.`,
           indicators: { baselineIntervals: baselineRates.length, intervalDays: Number(intervalDays.toFixed(2)), expectedDailyRate: Number(expectedRate.toFixed(4)), medianAbsoluteDeviation: mad, robustZScore: Number(robustZ.toFixed(3)), deviationPercent: Number(deviationPercent.toFixed(2)), unit: meter.unit },
         } });
-        if (created) detected++;
+        if (created) {
+          detected++;
+          const recipients = await this.prisma.user.findMany({
+            where: { organizationId, status: 'ACTIVE' },
+            select: { id: true },
+          });
+          if (recipients.length) {
+            await this.prisma.inAppNotification.createMany({
+              data: recipients.map(user => ({
+                organizationId,
+                userId: user.id,
+                title: 'AI-detected unusual energy usage',
+                message: created.explanation,
+              })),
+            });
+          }
+        }
       }
     }
     return { evaluatedIntervals: evaluated, newAnomalies: detected, note: 'AI anomaly findings identify unusual consumption patterns only. They do not establish equipment failure, electricity theft or another physical cause.' };
