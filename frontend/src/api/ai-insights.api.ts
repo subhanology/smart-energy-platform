@@ -8,6 +8,7 @@ export type ForecastPoint = {
 export type EnergyForecast = {
   id: string; targetType: string; targetName: string; unit: string; modelName: string;
   historyFrom: string; historyTo: string; generatedAt: string; points: ForecastPoint[];
+  historyPoints: { id: string; periodStart: string; actualConsumption: string | number }[];
 };
 export type AIAnomaly = {
   id: string; periodStart: string; observedConsumption: string | number;
