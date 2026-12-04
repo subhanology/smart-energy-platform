@@ -1,6 +1,6 @@
 # Smart Energy Management & Consumption Analytics Platform
 
-React + TypeScript + Vite frontend, NestJS backend, PostgreSQL + Prisma. The current implementation includes Modules 1–9:
+React + TypeScript + Vite frontend, NestJS backend, PostgreSQL + Prisma. The current implementation includes Modules 1–10:
 
 1. Authentication and user management
 2. Organization, building and department management
@@ -11,6 +11,7 @@ React + TypeScript + Vite frontend, NestJS backend, PostgreSQL + Prisma. The cur
 7. Department energy budgets
 8. Thresholds and alerts
 9. Benchmark and period-comparison analytics
+10. Energy efficiency reporting
 
 ## Architecture
 
@@ -121,6 +122,10 @@ npm run dev
 
 Open **Utility billing** from the Energy navigation. Invoice totals are calculated as energy charges + taxes + other charges. Payment status is derived from payments and due date. Consumption reconciliation compares valid recorded consumption in the invoice billing period; building-level comparisons use main meters only to avoid double-counting submeters. Attachments are stored locally under `backend/uploads/invoices`; configure persistent storage and backups before production deployment.
 
+
+## Module 10 — Energy efficiency reporting
+
+Open **Energy → Efficiency reports** to review valid consumption, changes against the preceding equal-duration period, building and department performance, per-meter averages and data-based observations. Reports can be exported as CSV. Units remain separate and main/submeter readings are not double-counted. This is an operational reporting view, not an external or floor-area-normalized efficiency certification. See [docs/MODULE_10.md](docs/MODULE_10.md).
 
 ## Module 9 — Benchmark and comparison analytics
 
