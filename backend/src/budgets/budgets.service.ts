@@ -48,6 +48,9 @@ export class BudgetsService {
   }
 
   async update(organizationId: string, id: string, dto: UpdateBudgetDto) {
+    if (dto.allocationMethod === 'ALLOCATED_INVOICE' && dto.tariffRate !== undefined) {
+      throw new BadRequestException('Do not provide a tariff rate when using allocated invoice costs.');
+    }
     const current = await this.prisma.departmentEnergyBudget.findFirst({ where: { id, organizationId } });
     if (!current) throw new NotFoundException('Budget not found in your organization.');
     const next = {
@@ -121,7 +124,7 @@ export class BudgetsService {
     });
     const sub = rows.filter((r) => r.meter.meterType === 'SUBMETER');
     const selected = sub.length ? sub : rows;
-    return selected.reduce((sum, r) => sum + n(r.consumption), 0);
+    return { consumption: selected.reduce((sum, r) => sum + n(r.consumption), 0), intervalCount: selected.length };
   }
 
   private async calculate(budget: any) {
@@ -129,9 +132,9 @@ export class BudgetsService {
     let actual = 0;
     let sourceCount = 0;
     if (budget.allocationMethod === 'PER_UNIT_TARIFF') {
-      const consumption = await this.consumptionForDepartment(budget.organizationId, budget.departmentId, start, end);
-      actual = consumption * n(budget.tariffRate);
-      sourceCount = consumption > 0 ? 1 : 0;
+      const result = await this.consumptionForDepartment(budget.organizationId, budget.departmentId, start, end);
+      actual = result.consumption * n(budget.tariffRate);
+      sourceCount = result.intervalCount;
     } else {
       const invoices = await this.prisma.utilityInvoice.findMany({
         where: {
@@ -167,7 +170,7 @@ export class BudgetsService {
         });
         const shares = await Promise.all(departments.map(async (d) => ({
           id: d.id,
-          consumption: await this.consumptionForDepartment(budget.organizationId, d.id, invoice.billingPeriodStart, invoice.billingPeriodEnd),
+          consumption: (await this.consumptionForDepartment(budget.organizationId, d.id, invoice.billingPeriodStart, invoice.billingPeriodEnd)).consumption,
         })));
         const totalConsumption = shares.reduce((sum, x) => sum + x.consumption, 0);
         const own = shares.find((x) => x.id === budget.departmentId)?.consumption ?? 0;
