@@ -105,15 +105,16 @@ export class AiInsightsService {
     const first = points[0]?.periodStart, last = points[points.length - 1]?.periodStart;
     if (!first || !last) return null;
     const budgets = await this.prisma.departmentEnergyBudget.findMany({
-      where: { organizationId, isActive: true, allocationMethod: 'PER_UNIT_TARIFF', periodStart: { lte: last }, periodEnd: { gte: first }, ...(departmentId ? { departmentId } : buildingId ? { department: { buildingId } } : {}) },
+      where: { organizationId, isActive: true, allocationMethod: 'PER_UNIT_TARIFF', periodStart: { lte: last }, periodEnd: { gte: first }, ...(departmentId ? { departmentId } : buildingId ? { department: { is: { buildingId } } } : {}) },
     });
     if (!budgets.length) return { available: false, reason: 'No active per-unit tariff budget overlaps the forecast period.' };
     const forecastTotal = points.reduce((s, p) => s + p.predicted, 0);
-    const risks = budgets.map(b => {
+    const budgetRows = budgets.map(b => {
       const allowedEnergy = b.tariffRate && numberOf(b.tariffRate) > 0 ? numberOf(b.amount) / numberOf(b.tariffRate) : null;
-      return { budgetId: b.id, name: b.name, currency: b.currency, budgetAmount: numberOf(b.amount), allowedEnergy, forecastConsumption: forecastTotal, atRisk: allowedEnergy !== null && forecastTotal > allowedEnergy };
+      return { budgetId: b.id, name: b.name, currency: b.currency, budgetAmount: numberOf(b.amount), allowedEnergy };
     });
-    return { available: true, risks };
+    const totalAllowance = budgetRows.every(b => b.allowedEnergy !== null) ? budgetRows.reduce((sum, b) => sum + (b.allowedEnergy ?? 0), 0) : null;
+    return { available: true, forecastConsumption: forecastTotal, allowedEnergy: totalAllowance, atRisk: totalAllowance !== null && forecastTotal > totalAllowance, budgets: budgetRows };
   }
 
   listForecasts(organizationId: string) {
@@ -185,16 +186,16 @@ export class AiInsightsService {
         const mad = median(deviations);
         const robustZ = mad > 0 ? 0.6745 * (observedRate - expectedRate) / mad : (expectedRate > 0 ? (observedRate - expectedRate) / expectedRate : 0);
         const deviationPercent = expectedRate > 0 ? ((observedRate - expectedRate) / expectedRate) * 100 : observedRate > 0 ? 100 : 0;
-        if (observed <= expected || (robustZ < 3.5 && deviationPercent < 50)) continue;
+        if (Math.abs(robustZ) < 3.5 && Math.abs(deviationPercent) < 50) continue;
         const existing = await this.prisma.energyAnomaly.findUnique({ where: { readingId: current.id }, select: { id: true } });
         if (existing) continue;
-        const severity = deviationPercent >= 100 ? 'CRITICAL' : 'WARNING';
+        const severity = Math.abs(deviationPercent) >= 100 ? 'CRITICAL' : 'WARNING';
         const created = await this.prisma.energyAnomaly.create({ data: {
           organizationId, meterId: meter.id, readingId: current.id, buildingId: meter.buildingId, departmentId: meter.departmentId,
           periodStart: current.readingAt, observedConsumption: observed, expectedConsumption: expected,
           deviationPercent, severity,
-          explanation: `Consumption for ${meter.name} was ${observed.toFixed(2)} ${meter.unit}, compared with a historical median of ${expected.toFixed(2)} ${meter.unit}. This is an unusual increase; the system cannot determine its physical cause.`,
-          indicators: { baselineIntervals: baselineRates.length, intervalDays: Number(intervalDays.toFixed(2)), expectedDailyRate: Number(expectedRate.toFixed(4)), medianAbsoluteDeviation: mad, robustZScore: Number(robustZ.toFixed(3)), increasePercent: Number(deviationPercent.toFixed(2)), unit: meter.unit },
+          explanation: `Consumption for ${meter.name} was ${observed.toFixed(2)} ${meter.unit}, compared with a historical median of ${expected.toFixed(2)} ${meter.unit}. This is an unusual deviation; the system cannot determine its physical cause.`,
+          indicators: { baselineIntervals: baselineRates.length, intervalDays: Number(intervalDays.toFixed(2)), expectedDailyRate: Number(expectedRate.toFixed(4)), medianAbsoluteDeviation: mad, robustZScore: Number(robustZ.toFixed(3)), deviationPercent: Number(deviationPercent.toFixed(2)), unit: meter.unit },
         } });
         if (created) detected++;
       }
