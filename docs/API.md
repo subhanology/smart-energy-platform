@@ -1,4 +1,4 @@
-# API reference (Modules 1-8)
+# API reference (Modules 1-10)
 
 Base URL `http://localhost:3000/api/v1`. JSON everywhere except the import endpoints (`multipart/form-data`).
 All routes need `Authorization: Bearer <access token>` unless marked **public**.
