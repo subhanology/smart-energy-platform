@@ -1,0 +1,289 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AppRole {
+  ORGANIZATION_USER
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Organization {
+  id               String             @id @default(uuid()) @db.Uuid
+  name             String
+  organizationType String?
+  address          String?
+  city             String?
+  country          String?
+  contactEmail     String?
+  phone            String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  users            User[]
+  buildings        Building[]
+  meters           ElectricityMeter[]
+  departments      Department[]
+  utilityInvoices  UtilityInvoice[]
+
+  @@index([name])
+}
+
+model User {
+  id                 String                   @id @default(uuid()) @db.Uuid
+  organizationId     String                   @db.Uuid
+  fullName           String
+  email              String                   @unique
+  passwordHash       String
+  contactDetails     String?
+  role               AppRole                  @default(ORGANIZATION_USER)
+  status             AccountStatus            @default(ACTIVE)
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  organization       Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  refreshSessions    RefreshSession[]
+  passwordResets     PasswordResetToken[]
+  meterReadings      MeterReading[]
+  readingCorrections MeterReadingCorrection[]
+  department         Department?              @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  departmentId       String?                  @db.Uuid
+
+  @@index([organizationId])
+  @@index([organizationId, status])
+}
+
+model RefreshSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+enum BuildingStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum DepartmentStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Building {
+  id              String             @id @default(uuid()) @db.Uuid
+  organizationId  String             @db.Uuid
+  name            String
+  code            String
+  buildingType    String?
+  address         String?
+  city            String?
+  country         String?
+  floors          Int?
+  status          BuildingStatus     @default(ACTIVE)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  organization    Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  departments     Department[]
+  meters          ElectricityMeter[]
+  utilityInvoices UtilityInvoice[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, status])
+  @@index([organizationId, name])
+}
+
+model Department {
+  id              String             @id @default(uuid()) @db.Uuid
+  organizationId  String             @db.Uuid
+  buildingId      String?            @db.Uuid
+  name            String
+  code            String
+  description     String?
+  status          DepartmentStatus   @default(ACTIVE)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  organization    Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  building        Building?          @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  users           User[]
+  meters          ElectricityMeter[]
+  utilityInvoices UtilityInvoice[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, status])
+  @@index([organizationId, buildingId])
+  @@index([organizationId, name])
+}
+
+enum MeterType {
+  MAIN
+  SUBMETER
+}
+
+enum MeterStatus {
+  ACTIVE
+  INACTIVE
+  UNDER_MAINTENANCE
+}
+
+model ElectricityMeter {
+  id               String             @id @default(uuid()) @db.Uuid
+  organizationId   String             @db.Uuid
+  buildingId       String             @db.Uuid
+  departmentId     String?            @db.Uuid
+  parentMeterId    String?            @db.Uuid
+  meterIdentifier  String
+  name             String
+  meterType        MeterType          @default(MAIN)
+  installationDate DateTime?
+  unit             String             @default("kWh")
+  multiplier       Decimal            @default(1) @db.Decimal(12, 6)
+  status           MeterStatus        @default(ACTIVE)
+  notes            String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  organization     Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  building         Building           @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  department       Department?        @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  parentMeter      ElectricityMeter?  @relation("MeterHierarchy", fields: [parentMeterId], references: [id], onDelete: SetNull)
+  subMeters        ElectricityMeter[] @relation("MeterHierarchy")
+  readings         MeterReading[]
+
+  @@unique([organizationId, meterIdentifier])
+  @@index([organizationId, buildingId, status])
+  @@index([organizationId, departmentId])
+  @@index([organizationId, parentMeterId])
+}
+
+enum ReadingStatus {
+  VALID
+  NEEDS_REVIEW
+  REJECTED
+}
+
+model MeterReading {
+  id                String                   @id @default(uuid()) @db.Uuid
+  organizationId    String                   @db.Uuid
+  meterId           String                   @db.Uuid
+  readingValue      Decimal                  @db.Decimal(18, 4)
+  readingAt         DateTime
+  status            ReadingStatus            @default(VALID)
+  notes             String?
+  submittedById     String                   @db.Uuid
+  source            String                   @default("MANUAL")
+  consumption       Decimal?                 @db.Decimal(18, 4)
+  previousReadingId String?                  @db.Uuid
+  // True when a reviewer approved a lower reading as a new baseline (meter reset / replacement).
+  isBaseline        Boolean                  @default(false)
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+  meter             ElectricityMeter         @relation(fields: [meterId], references: [id], onDelete: Restrict)
+  submittedBy       User                     @relation(fields: [submittedById], references: [id], onDelete: Restrict)
+  corrections       MeterReadingCorrection[]
+
+  @@unique([meterId, readingAt])
+  @@index([organizationId, meterId, readingAt])
+  @@index([organizationId, readingAt])
+  @@index([organizationId, status])
+}
+
+model MeterReadingCorrection {
+  id            String       @id @default(uuid()) @db.Uuid
+  readingId     String       @db.Uuid
+  oldValue      Decimal      @db.Decimal(18, 4)
+  newValue      Decimal      @db.Decimal(18, 4)
+  reason        String
+  correctedById String       @db.Uuid
+  createdAt     DateTime     @default(now())
+  reading       MeterReading @relation(fields: [readingId], references: [id], onDelete: Restrict)
+  correctedBy   User         @relation(fields: [correctedById], references: [id], onDelete: Restrict)
+
+  @@index([readingId, createdAt])
+}
+
+enum InvoiceReconciliationStatus {
+  NOT_RECONCILED
+  MATCHED
+  DISCREPANCY
+  REVIEWED
+}
+
+model UtilityInvoice {
+  id                     String                      @id @default(uuid()) @db.Uuid
+  organizationId         String                      @db.Uuid
+  buildingId             String?                     @db.Uuid
+  meterId                String?                     @db.Uuid
+  invoiceNumber          String
+  provider               String
+  billingPeriodStart     DateTime
+  billingPeriodEnd       DateTime
+  billedUnits            Decimal                     @db.Decimal(18, 4)
+  unit                   String                      @default("kWh")
+  energyCharges          Decimal                     @db.Decimal(18, 2)
+  taxes                  Decimal                     @default(0) @db.Decimal(18, 2)
+  otherCharges           Decimal                     @default(0) @db.Decimal(18, 2)
+  totalAmount            Decimal                     @db.Decimal(18, 2)
+  currency               String                      @default("PKR")
+  issueDate              DateTime?
+  dueDate                DateTime
+  notes                  String?
+  attachmentOriginalName String?
+  attachmentStorageName  String?
+  attachmentMimeType     String?
+  reconciliationStatus   InvoiceReconciliationStatus @default(NOT_RECONCILED)
+  recordedConsumption    Decimal?                    @db.Decimal(18, 4)
+  consumptionDifference  Decimal?                    @db.Decimal(18, 4)
+  reconciliationNotes    String?
+  reconciledAt           DateTime?
+  createdAt              DateTime                    @default(now())
+  updatedAt              DateTime                    @updatedAt
+  organization           Organization                @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  building               Building?                   @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  payments               InvoicePayment[]
+  department             Department?                 @relation(fields: [departmentId], references: [id])
+  departmentId           String?                     @db.Uuid
+
+  @@unique([organizationId, invoiceNumber])
+  @@index([organizationId, dueDate])
+  @@index([organizationId, billingPeriodStart, billingPeriodEnd])
+  @@index([organizationId, reconciliationStatus])
+}
+
+model InvoicePayment {
+  id          String         @id @default(uuid()) @db.Uuid
+  invoiceId   String         @db.Uuid
+  amount      Decimal        @db.Decimal(18, 2)
+  paymentDate DateTime
+  reference   String?
+  method      String?
+  notes       String?
+  createdAt   DateTime       @default(now())
+  invoice     UtilityInvoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId, paymentDate])
+}

@@ -1,0 +1,93 @@
+# API reference (Modules 1-5)
+
+Base URL `http://localhost:3000/api/v1`. JSON everywhere except the import endpoints (`multipart/form-data`).
+All routes need `Authorization: Bearer <access token>` unless marked **public**.
+Decimal values (readings, consumption) are returned as **strings** to avoid floating-point loss.
+
+## Authentication
+The access token lives 15 minutes (configurable). The refresh token is an httpOnly cookie scoped to `/api/v1/auth`
+and is **rotated on every refresh**. Clients must refresh once at a time (the frontend does this for you).
+
+| Method & path | Role | Notes |
+|---|---|---|
+| `POST /auth/register` | public | creates organization + first **Admin**. Rate limit 5 / 15 min / IP |
+| `POST /auth/login` | public | 10 / 15 min / IP. Wrong e-mail or password give the same message |
+| `POST /auth/refresh` | public | uses the cookie; returns `{ user, organization, accessToken }` |
+| `POST /auth/logout` | public | revokes the refresh token, 204 |
+| `GET /auth/me` | any | |
+| `POST /auth/forgot-password` | public | always the same response. Link is logged to the server console in development only |
+| `POST /auth/reset-password` | public | `{ token, newPassword }`; signs the user out everywhere |
+
+Password policy: 12-72 characters with upper-case, lower-case, a number and a symbol.
+
+## Application access model
+The application has one role: `ORGANIZATION_USER`. All authenticated users have the same general application capabilities. Every organization-owned query is scoped to the organization ID in the authenticated session. There is no ADMIN / MANAGER / VIEWER hierarchy.
+
+## Organization structure
+`GET|POST /buildings` · `PATCH /buildings/:id` · `PATCH /buildings/:id/(activate|deactivate)`
+`GET|POST /departments` · `PATCH /departments/:id` · `PATCH /departments/:id/(activate|deactivate)`
+- A building can't be deactivated while it has non-inactive meters; same for departments.
+- A department with a building only accepts meters from that building.
+
+## Meters
+`GET /meters?buildingId&departmentId&type&status&search` · `GET /meters/:id` · `POST /meters` · `PATCH /meters/:id` · `PATCH /meters/:id/status`
+- Submeters must reference an **active main meter in the same building**.
+- A main meter with submeters can't change type or building. The unit is locked once readings exist.
+- `multiplier` is a positive decimal (default `1`) applied to cumulative deltas. It is locked once readings exist.
+
+## Readings
+`GET /readings?meterId&buildingId&departmentId&status&from&to&page&pageSize` -> `{ items, total, page, pageSize }` (page size <= 100)
+`POST /readings` · `PATCH /readings/:id/correct` · `PATCH /readings/:id/review` · `GET /readings/:id/corrections`
+`POST /readings/imports/preview` · `POST /readings/imports` (fields: `file`, optional `utcOffsetMinutes`)
+
+**Consumption rules** (single implementation: `backend/src/readings/consumption.ts`):
+- Meters are cumulative. Consumption = value - previous **VALID** reading; the first reading is a baseline.
+- A reading lower than its predecessor (or higher than its successor) is saved as `NEEDS_REVIEW` and excluded.
+- **Approve** a lower reading = meter reset/replacement -> it becomes a *baseline* (`isBaseline: true`, consumption `null`).
+  Consumption is never negative.
+- **Reject** excludes it permanently. **Correct** keeps the old value and the reason in the history.
+- Future-dated readings (> 5 min ahead) and duplicate timestamps per meter are refused.
+- Writes to one meter are serialised with a database advisory lock, so concurrent requests can't corrupt its series.
+
+**Import file:** CSV, XLSX or XLS, <= 5 MB and 5,000 rows. Columns (flexible names): *Meter ID*, *Reading date*,
+*Reading value*, optional *Notes*. Dates: `2026-01-31` or `2026-01-31 08:00` (or Excel date cells). Zone-less times
+are read in the uploader's zone (`utcOffsetMinutes`); `03/04/2026`-style dates are rejected as ambiguous.
+Blank or non-numeric values are rejected (never imported as 0). Each meter's rows import atomically.
+
+## Error format
+Every error, from every endpoint:
+```json
+{ "statusCode": 400, "code": "VALIDATION_ERROR",
+  "message": "Please correct the highlighted fields and try again.",
+  "details": [{ "field": "email", "message": "Enter a valid e-mail address." }],
+  "requestId": "0b6f...", "timestamp": "2026-12-02T10:15:00.000Z" }
+```
+`code` is one of `VALIDATION_ERROR, BAD_REQUEST, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND, CONFLICT, PAYLOAD_TOO_LARGE,
+RATE_LIMITED, INTERNAL_ERROR`. `message` is always safe to display; for 5xx it is a fixed generic sentence and the
+real cause is logged server-side against `requestId` (also sent as the `X-Request-Id` header).
+
+## Energy consumption monitoring (Module 5)
+`GET /consumption/overview?from&to&buildingId&departmentId&meterId&granularity`
+
+- `granularity`: `hour`, `day`, `week` or `month` (default `day`).
+- Response includes summary KPIs, a time series, building / department / meter breakdowns, latest valid reading and data-quality metadata.
+- Consumption per valid interval is `(current cumulative reading - previous valid cumulative reading) × meter.multiplier`.
+- First readings and approved reset baselines do not create consumption intervals. Readings awaiting review and rejected readings are excluded.
+- Different units are not added together. When more than one unit is selected, the response returns `totalsByUnit` and suppresses the combined series / KPI.
+- Hourly charting is suppressed when the median interval between readings is greater than 90 minutes; the API returns a reason rather than inventing hourly values.
+- `from` and `to` are ISO date-time values. Defaults are the previous 30 days through the current time.
+
+## Utility billing (Module 6)
+
+All endpoints require authentication and automatically scope records to the authenticated user's organization.
+
+- `GET /api/v1/billing/summary` — invoice, paid, outstanding, pending and overdue totals.
+- `GET /api/v1/billing/invoices` — organization invoice list (optional `status` filter).
+- `POST /api/v1/billing/invoices` — create invoice; total is calculated server-side from energy charges, taxes and other charges.
+- `GET /api/v1/billing/invoices/:id` — invoice detail and payment history.
+- `POST /api/v1/billing/invoices/:id/reconcile` — compare billed units with valid meter consumption over the billing period.
+- `POST /api/v1/billing/invoices/:id/payments` — record full or partial payment; overpayment is rejected.
+- `POST /api/v1/billing/invoices/:id/attachment` — multipart field `file`, PDF/PNG/JPEG up to 10 MB.
+- `GET /api/v1/billing/invoices/:id/attachment` — authenticated attachment download.
+
+Reconciliation and payment status are independent. For a building-level invoice, only main meters are included to avoid double-counting submeters. Meter-specific invoices compare only the selected meter and require a matching unit.

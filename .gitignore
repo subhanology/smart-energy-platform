@@ -1,0 +1,31 @@
+
+# Environment variables and secrets
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.sample
+
+# Dependencies
+**/node_modules/
+
+# Build outputs
+**/dist/
+**/build/
+**/coverage/
+**/.next/
+**/.vite/
+
+# Cache and temporary files
+**/.cache/
+**/.turbo/
+**/.nestjs/
+**/*.tsbuildinfo
+**/npm-debug.log*
+**/.DS_Store
+
+# IDE files
+.vscode/
+.idea/
+
+# Logs
+*.log
