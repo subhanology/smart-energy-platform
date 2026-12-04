@@ -13,6 +13,7 @@ import { BuildingsPage } from '../features/structure/BuildingsPage';
 import { DepartmentsPage } from '../features/structure/DepartmentsPage';
 import { UsersPage } from '../features/users/UsersPage';
 import { BudgetsPage } from '../features/budgets/BudgetsPage';
+import { AlertsPage } from '../features/alerts/AlertsPage';
 import type { Permission } from '../lib/permissions';
 
 export interface AppRoute {
@@ -44,4 +45,5 @@ export const privateRoutes: AppRoute[] = [
   { path: '/consumption', title: 'Energy monitoring', group: 'Energy', element: <ConsumptionPage /> },
   { path: '/billing', title: 'Utility billing', group: 'Energy', element: <BillingPage /> },
   { path: '/budgets', title: 'Department budgets', group: 'Finance', element: <BudgetsPage /> },
+  { path: '/alerts', title: 'Thresholds & alerts', group: 'Energy', element: <AlertsPage /> },
 ];

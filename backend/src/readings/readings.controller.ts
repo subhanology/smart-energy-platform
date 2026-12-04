@@ -11,6 +11,7 @@ import { ListReadingsQueryDto } from './dto/list-readings-query.dto';
 import { ReviewReadingDto } from './dto/review-reading.dto';
 import { MAX_IMPORT_BYTES, UploadedFileLike } from './import-parser';
 import { ReadingsService } from './readings.service';
+import { AlertsService } from '../alerts/alerts.service';
 
 const upload = () => FileInterceptor('file', { limits: { fileSize: MAX_IMPORT_BYTES, files: 1 } });
 
@@ -22,7 +23,7 @@ function requireFile(file: UploadedFileLike | undefined): UploadedFileLike {
 /** All authenticated users can manage readings within their own organization. */
 @Controller('readings')
 export class ReadingsController {
-  constructor(private readonly readings: ReadingsService) {}
+  constructor(private readonly readings: ReadingsService, private readonly alerts: AlertsService) {}
 
   @Get()
   list(@CurrentUser() u: AuthenticatedUser, @Query() query: ListReadingsQueryDto) {
@@ -35,18 +36,24 @@ export class ReadingsController {
   }
 
   @Post()
-  create(@CurrentUser() u: AuthenticatedUser, @Body() dto: CreateReadingDto) {
-    return this.readings.create(u.organizationId, u.userId, dto);
+  async create(@CurrentUser() u: AuthenticatedUser, @Body() dto: CreateReadingDto) {
+    const result = await this.readings.create(u.organizationId, u.userId, dto);
+    await this.alerts.evaluate(u.organizationId);
+    return result;
   }
 
   @HttpCode(200) @Patch(':id/correct')
-  correct(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CorrectReadingDto) {
-    return this.readings.correct(u.organizationId, u.userId, id, dto);
+  async correct(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CorrectReadingDto) {
+    const result = await this.readings.correct(u.organizationId, u.userId, id, dto);
+    await this.alerts.evaluate(u.organizationId);
+    return result;
   }
 
   @HttpCode(200) @Patch(':id/review')
-  review(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ReviewReadingDto) {
-    return this.readings.review(u.organizationId, id, dto.decision);
+  async review(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ReviewReadingDto) {
+    const result = await this.readings.review(u.organizationId, id, dto.decision);
+    await this.alerts.evaluate(u.organizationId);
+    return result;
   }
 
   @HttpCode(200) @Post('imports/preview') @UseInterceptors(upload())
@@ -55,7 +62,9 @@ export class ReadingsController {
   }
 
   @HttpCode(200) @Post('imports') @UseInterceptors(upload())
-  import(@CurrentUser() u: AuthenticatedUser, @UploadedFile() file: UploadedFileLike | undefined, @Body() opts: ImportOptionsDto) {
-    return this.readings.importFile(u.organizationId, u.userId, requireFile(file), opts.utcOffsetMinutes);
+  async import(@CurrentUser() u: AuthenticatedUser, @UploadedFile() file: UploadedFileLike | undefined, @Body() opts: ImportOptionsDto) {
+    const result = await this.readings.importFile(u.organizationId, u.userId, requireFile(file), opts.utcOffsetMinutes);
+    if (result.imported > 0) await this.alerts.evaluate(u.organizationId);
+    return result;
   }
 }
