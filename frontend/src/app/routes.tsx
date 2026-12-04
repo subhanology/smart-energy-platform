@@ -12,6 +12,7 @@ import { BillingPage } from '../features/billing/BillingPage';
 import { BuildingsPage } from '../features/structure/BuildingsPage';
 import { DepartmentsPage } from '../features/structure/DepartmentsPage';
 import { UsersPage } from '../features/users/UsersPage';
+import { BudgetsPage } from '../features/budgets/BudgetsPage';
 import type { Permission } from '../lib/permissions';
 
 export interface AppRoute {
@@ -19,7 +20,7 @@ export interface AppRoute {
   title: string;
   element: ReactElement;
   /** Sidebar section. Omit to keep the route out of the navigation. */
-  group?: 'Overview' | 'Organization' | 'Energy';
+  group?: 'Overview' | 'Organization' | 'Energy' | 'Finance';
   /** Users without this permission see a "no access" page instead. */
   permission?: Permission;
 }
@@ -42,4 +43,5 @@ export const privateRoutes: AppRoute[] = [
   { path: '/readings', title: 'Readings', group: 'Energy', element: <ReadingsPage /> },
   { path: '/consumption', title: 'Energy monitoring', group: 'Energy', element: <ConsumptionPage /> },
   { path: '/billing', title: 'Utility billing', group: 'Energy', element: <BillingPage /> },
+  { path: '/budgets', title: 'Department budgets', group: 'Finance', element: <BudgetsPage /> },
 ];
