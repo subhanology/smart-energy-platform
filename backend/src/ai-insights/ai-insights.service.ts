@@ -96,15 +96,15 @@ export class AiInsightsService {
       },
       include: { points: { orderBy: { periodStart: 'asc' } } },
     });
-    const budgetRisk = dto.departmentId ? await this.departmentBudgetRisk(organizationId, dto.departmentId, forecastPoints) : null;
+    const budgetRisk = await this.budgetRiskForScope(organizationId, dto.departmentId, dto.buildingId, forecastPoints);
     return { ...created, history: series, method: 'Linear trend fitted to daily valid consumption totals. Missing dates are not filled with fabricated readings.', confidence: 'Approximate 95% prediction interval based on historical residual variation; not a guarantee.', budgetRisk };
   }
 
-  private async departmentBudgetRisk(organizationId: string, departmentId: string, points: { periodStart: Date; predicted: number }[]) {
+  private async budgetRiskForScope(organizationId: string, departmentId: string | undefined, buildingId: string | undefined, points: { periodStart: Date; predicted: number }[]) {
     const first = points[0]?.periodStart, last = points[points.length - 1]?.periodStart;
     if (!first || !last) return null;
     const budgets = await this.prisma.departmentEnergyBudget.findMany({
-      where: { organizationId, departmentId, isActive: true, allocationMethod: 'PER_UNIT_TARIFF', periodStart: { lte: last }, periodEnd: { gte: first } },
+      where: { organizationId, isActive: true, allocationMethod: 'PER_UNIT_TARIFF', periodStart: { lte: last }, periodEnd: { gte: first }, ...(departmentId ? { departmentId } : buildingId ? { department: { buildingId } } : {}) },
     });
     if (!budgets.length) return { available: false, reason: 'No active per-unit tariff budget overlaps the forecast period.' };
     const forecastTotal = points.reduce((s, p) => s + p.predicted, 0);
