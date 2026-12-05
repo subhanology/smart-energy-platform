@@ -9,6 +9,7 @@ import { useAction, useAsync, useFormState } from '../../lib/hooks';
 import { can } from '../../lib/permissions';
 import type { Organization } from '../../types/api';
 import { useAuth } from '../auth/AuthContext';
+import { validateOrganizationForm } from '../../lib/module2-validation';
 
 const TYPES = ['University', 'Hospital', 'Industrial Facility', 'Corporate Campus', 'Other'];
 
@@ -32,11 +33,15 @@ function OrganizationForm({ organization, onSaved }: { organization: Organizatio
     contactEmail: organization.contactEmail ?? '',
     phone: organization.phone ?? '',
   });
+  const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
   const save = useAction(organizationApi.update);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const v = form.values;
+    const errors = validateOrganizationForm(v);
+    setClientErrors(errors);
+    if (Object.keys(errors).length) return;
     const result = await save.run({
       name: v.name.trim(),
       organizationType: v.organizationType,
@@ -53,7 +58,7 @@ function OrganizationForm({ organization, onSaved }: { organization: Organizatio
     }
   }
 
-  const fe = save.fieldErrors;
+  const fe = { ...save.fieldErrors, ...clientErrors };
   return (
     <>
       <PageHeader title="Organization" description={editable ? 'Your organization’s profile.' : 'Manage your organization’s profile.'} />
