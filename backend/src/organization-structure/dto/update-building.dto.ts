@@ -3,10 +3,10 @@ import { EmptyToUndefined, Trim } from '../../common/validation/decorators';
 
 /** Status is changed through the dedicated activate/deactivate endpoints, which enforce business rules. */
 export class UpdateBuildingDto {
-  @IsOptional() @EmptyToUndefined() @Trim() @IsString() @Length(2, 140, { message: 'Name must be 2-140 characters.' }) @Matches(/^[\p{L}\p{M}0-9 .,'()&/-]+$/u, { message: 'Use letters and numbers; the name must contain at least one letter.' }) @Matches(/\p{L}/u, { message: 'Name must contain at least one letter.' })
+  @IsOptional() @Trim() @IsString() @Length(2, 140, { message: 'Name must be 2-140 characters.' }) @Matches(/^[\p{L}\p{M}0-9 .,'()&/-]+$/u, { message: 'Use letters and numbers; the name must contain at least one letter.' }) @Matches(/\p{L}/u, { message: 'Name must contain at least one letter.' })
   name?: string;
 
-  @IsOptional() @EmptyToUndefined() @Trim() @IsString() @Length(1, 40, { message: 'Code must be 1-40 characters.' }) @Matches(/^[\p{L}\p{M}0-9_-]+$/u, { message: 'Code may contain letters, numbers, hyphens or underscores only.' })
+  @IsOptional() @Trim() @IsString() @Length(1, 40, { message: 'Code must be 1-40 characters.' }) @Matches(/^[\p{L}\p{M}0-9_-]+$/u, { message: 'Code may contain letters, numbers, hyphens or underscores only.' })
   code?: string;
 
   @IsOptional() @EmptyToUndefined() @Trim() @IsString() @Length(2, 80) @Matches(/^[\p{L}\p{M}0-9 .,'()&/-]+$/u, { message: 'Use letters and numbers; the type must contain at least one letter.' }) @Matches(/\p{L}/u, { message: 'Type must contain at least one letter.' })
