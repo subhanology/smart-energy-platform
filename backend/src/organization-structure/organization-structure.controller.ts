@@ -1,4 +1,5 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseDatabaseUuidPipe, Patch, Post } from '@nestjs/common';
+import { ParseDatabaseUuidPipe } from '../common/validation/database-uuid.pipe';
 import { AuthenticatedUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import { CreateBuildingDto } from './dto/create-building.dto';
 import { CreateDepartmentDto } from './dto/create-department.dto';
@@ -22,17 +23,17 @@ export class OrganizationStructureController {
   }
 
   @Patch('buildings/:id')
-  updateBuilding(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateBuildingDto) {
+  updateBuilding(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string, @Body() dto: UpdateBuildingDto) {
     return this.structure.updateBuilding(u.organizationId, id, dto);
   }
 
   @HttpCode(200) @Patch('buildings/:id/deactivate')
-  deactivateBuilding(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+  deactivateBuilding(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string) {
     return this.structure.setBuildingStatus(u.organizationId, id, 'INACTIVE');
   }
 
   @HttpCode(200) @Patch('buildings/:id/activate')
-  activateBuilding(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+  activateBuilding(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string) {
     return this.structure.setBuildingStatus(u.organizationId, id, 'ACTIVE');
   }
 
@@ -47,17 +48,17 @@ export class OrganizationStructureController {
   }
 
   @Patch('departments/:id')
-  updateDepartment(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateDepartmentDto) {
+  updateDepartment(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string, @Body() dto: UpdateDepartmentDto) {
     return this.structure.updateDepartment(u.organizationId, id, dto);
   }
 
   @HttpCode(200) @Patch('departments/:id/deactivate')
-  deactivateDepartment(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+  deactivateDepartment(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string) {
     return this.structure.setDepartmentStatus(u.organizationId, id, 'INACTIVE');
   }
 
   @HttpCode(200) @Patch('departments/:id/activate')
-  activateDepartment(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+  activateDepartment(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string) {
     return this.structure.setDepartmentStatus(u.organizationId, id, 'ACTIVE');
   }
 
