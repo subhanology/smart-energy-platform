@@ -1,6 +1,6 @@
 import { MeterType } from '@prisma/client';
-import { IsDateString, IsEnum, IsOptional, IsString, IsDatabaseUuid, Length, MaxLength, ValidateIf, IsNumber, Min, Max } from 'class-validator';
-import { IsDatabaseUuid, Trim } from '../../common/validation/decorators';
+import { IsDateString, IsEnum, IsOptional, IsString, Length, MaxLength, ValidateIf, IsNumber, Min, Max } from 'class-validator';
+import { Trim } from '../../common/validation/decorators';
 
 /** For nullable fields, `null` clears the value and omitting the field leaves it unchanged. */
 export class UpdateMeterDto {
