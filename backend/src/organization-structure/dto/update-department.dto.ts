@@ -1,5 +1,5 @@
 import { IsOptional, IsString, Length, MaxLength, ValidateIf } from 'class-validator';
-import { Trim } from '../../common/validation/decorators';
+import { Trim, IsDatabaseUuid } from '../../common/validation/decorators';
 
 export class UpdateDepartmentDto {
   @IsOptional() @Trim() @IsString() @Length(2, 140, { message: 'Name must be 2-140 characters.' })
