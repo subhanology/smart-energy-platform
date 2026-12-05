@@ -1,6 +1,5 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch } from '@nestjs/common';
 import { AuthenticatedUser, CurrentUser } from '../common/decorators/current-user.decorator';
-import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersService } from './users.service';
 
@@ -12,11 +11,6 @@ export class UsersController {
   @Get()
   list(@CurrentUser() u: AuthenticatedUser) {
     return this.users.list(u.organizationId);
-  }
-
-  @Post()
-  create(@CurrentUser() u: AuthenticatedUser, @Body() dto: CreateUserDto) {
-    return this.users.create(u.organizationId, dto);
   }
 
   @Patch(':id')
