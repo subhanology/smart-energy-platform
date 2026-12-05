@@ -1,7 +1,8 @@
 import {
-  BadRequestException, Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query,
+  BadRequestException, Body, Controller, Get, HttpCode, Param, ParseDatabaseUuidPipe, Patch, Post, Query,
   UploadedFile, UseInterceptors,
 } from '@nestjs/common';
+import { ParseDatabaseUuidPipe } from '../common/validation/database-uuid.pipe';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AuthenticatedUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import { CorrectReadingDto } from './dto/correct-reading.dto';
@@ -31,7 +32,7 @@ export class ReadingsController {
   }
 
   @Get(':id/corrections')
-  corrections(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+  corrections(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string) {
     return this.readings.corrections(u.organizationId, id);
   }
 
@@ -43,14 +44,14 @@ export class ReadingsController {
   }
 
   @HttpCode(200) @Patch(':id/correct')
-  async correct(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CorrectReadingDto) {
+  async correct(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string, @Body() dto: CorrectReadingDto) {
     const result = await this.readings.correct(u.organizationId, u.userId, id, dto);
     await this.alerts.evaluate(u.organizationId);
     return result;
   }
 
   @HttpCode(200) @Patch(':id/review')
-  async review(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ReviewReadingDto) {
+  async review(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string, @Body() dto: ReviewReadingDto) {
     const result = await this.readings.review(u.organizationId, id, dto.decision);
     await this.alerts.evaluate(u.organizationId);
     return result;
