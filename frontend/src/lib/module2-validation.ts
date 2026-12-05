@@ -1,17 +1,17 @@
 type Values = Record<string, string>;
 
-const hasLetter = (value: string) => /\\p{L}/u.test(value);
-const namePattern = /^[\\p{L}\\p{M}0-9 .,'()&/-]+$/u;
-const addressPattern = /^[\\p{L}\\p{M}0-9 .,'#()&/-]+$/u;
-const placePattern = /^[\\p{L}\\p{M} .'-]+$/u;
-const codePattern = /^[\\p{L}\\p{M}0-9_-]+$/u;
+const hasLetter = (value: string) => /\p{L}/u.test(value);
+const namePattern = /^[\p{L}\p{M}0-9 .,'()&/-]+$/u;
+const addressPattern = /^[\p{L}\p{M}0-9 .,'#()&/-]+$/u;
+const placePattern = /^[\p{L}\p{M} .'-]+$/u;
+const codePattern = /^[\p{L}\p{M}0-9_-]+$/u;
 
 function optionalText(errors: Record<string, string>, values: Values, field: string, label: string, min: number, max: number, pattern: RegExp, patternMessage: string, requireLetter = false) {
   const value = (values[field] ?? '').trim();
   if (!value) return;
-  if (value.length < min || value.length > max) errors[field] = `${label} must be ${min}-${max} characters.`;
+  if (value.length < min || value.length > max) errors[field] = \`\${label} must be \${min}-\${max} characters.\`;
   else if (!pattern.test(value)) errors[field] = patternMessage;
-  else if (requireLetter && !hasLetter(value)) errors[field] = `${label} must contain at least one letter.`;
+  else if (requireLetter && !hasLetter(value)) errors[field] = \`\${label} must contain at least one letter.\`;
 }
 
 export function validateOrganizationForm(values: Values) {
@@ -22,9 +22,9 @@ export function validateOrganizationForm(values: Values) {
   optionalText(errors, values, 'city', 'City', 2, 100, placePattern, 'City may contain letters, spaces, apostrophes or hyphens only.', true);
   optionalText(errors, values, 'country', 'Country', 2, 120, placePattern, 'Country may contain letters, spaces, apostrophes or hyphens only.', true);
   const email = (values.contactEmail ?? '').trim();
-  if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) errors.contactEmail = 'Enter a valid e-mail address.';
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.contactEmail = 'Enter a valid e-mail address.';
   const phone = (values.phone ?? '').trim();
-  if (phone && (phone.length < 7 || phone.length > 40 || !/^\\+?[0-9\\s().-]+$/.test(phone) || !/[0-9]/.test(phone))) errors.phone = 'Enter a valid phone number.';
+  if (phone && (phone.length < 7 || phone.length > 40 || !/^\+?[0-9\s().-]+$/.test(phone) || !/[0-9]/.test(phone))) errors.phone = 'Enter a valid phone number.';
   return errors;
 }
 
@@ -40,7 +40,7 @@ export function validateBuildingForm(values: Values) {
   optionalText(errors, values, 'city', 'City', 2, 100, placePattern, 'City may contain letters, spaces, apostrophes or hyphens only.', true);
   optionalText(errors, values, 'country', 'Country', 2, 120, placePattern, 'Country may contain letters, spaces, apostrophes or hyphens only.', true);
   const floors = (values.floors ?? '').trim();
-  if (floors && (!/^\\d+$/.test(floors) || Number(floors) > 300)) errors.floors = 'Floors must be a whole number between 0 and 300.';
+  if (floors && (!/^\d+$/.test(floors) || Number(floors) > 300)) errors.floors = 'Floors must be a whole number between 0 and 300.';
   return errors;
 }
 
