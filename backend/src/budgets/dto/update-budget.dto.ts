@@ -1,9 +1,9 @@
-import { IsDateString, IsIn, IsNumber, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
-import { Trim } from '../../common/validation/decorators';
+import { IsDateString, IsIn, IsNumber, IsOptional, IsString, IsDatabaseUuid, Length, Max, Min } from 'class-validator';
+import { Trim, IsDatabaseUuid } from '../../common/validation/decorators';
 import { Type } from 'class-transformer';
 
 export class UpdateBudgetDto {
-  @IsOptional() @IsUUID('all') departmentId?: string;
+  @IsOptional() @IsDatabaseUuid() departmentId?: string;
   @IsOptional() @Trim() @IsString() @Length(1, 100) name?: string;
   @IsOptional() @IsDateString() periodStart?: string;
   @IsOptional() @IsDateString() periodEnd?: string;
