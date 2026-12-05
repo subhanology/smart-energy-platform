@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Param, ParseDatabaseUuidPipe, Post, Query, UploadedFile, UseInterceptors, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Post, Query, UploadedFile, UseInterceptors, Res } from '@nestjs/common';
 import { ParseDatabaseUuidPipe } from '../common/validation/database-uuid.pipe';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
