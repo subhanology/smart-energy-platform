@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, ParseDatabaseUuidPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import { ParseDatabaseUuidPipe } from '../common/validation/database-uuid.pipe';
 import { AuthenticatedUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import { CreateMeterDto } from './dto/create-meter.dto';
