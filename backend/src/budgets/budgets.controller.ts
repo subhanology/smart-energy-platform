@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseDatabaseUuidPipe, Patch, Post, Query } from '@nestjs/common';
+import { ParseDatabaseUuidPipe } from '../common/validation/database-uuid.pipe';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import { BudgetsService } from './budgets.service';
 import { CreateBudgetDto } from './dto/create-budget.dto';
@@ -19,12 +20,12 @@ export class BudgetsController {
   }
 
   @Patch(':id')
-  update(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateBudgetDto) {
+  update(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string, @Body() dto: UpdateBudgetDto) {
     return this.budgets.update(user.organizationId, id, dto);
   }
 
   @Get(':id/revisions')
-  revisions(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+  revisions(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string) {
     return this.budgets.revisions(user.organizationId, id);
   }
 }
