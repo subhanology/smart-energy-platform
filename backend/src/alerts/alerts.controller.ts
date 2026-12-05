@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseDatabaseUuidPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ParseDatabaseUuidPipe } from '../common/validation/database-uuid.pipe';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import { AlertsService } from './alerts.service';
