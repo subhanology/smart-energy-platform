@@ -1,6 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { AssignDepartmentDto } from './dto/assign-department.dto';
 import { CreateBuildingDto } from './dto/create-building.dto';
 import { CreateDepartmentDto } from './dto/create-department.dto';
 import { UpdateBuildingDto } from './dto/update-building.dto';
@@ -67,7 +66,7 @@ export class OrganizationStructureService {
   listDepartments(organizationId: string) {
     return this.prisma.department.findMany({
       where: { organizationId },
-      include: { building: BUILDING_REF, _count: { select: { users: true, meters: true } } },
+      include: { building: BUILDING_REF, _count: { select: { meters: true } } },
       orderBy: { name: 'asc' },
     });
   }
@@ -130,22 +129,5 @@ export class OrganizationStructureService {
     return this.prisma.department.update({ where: { id }, data: { status }, include: { building: BUILDING_REF } });
   }
 
-  /* ------------------------------------------------------ user assignment */
 
-  async assignUserDepartment(organizationId: string, userId: string, dto: AssignDepartmentDto) {
-    const user = await this.prisma.user.findFirst({ where: { id: userId, organizationId } });
-    if (!user) throw new NotFoundException('User not found in your organization.');
-
-    if (dto.departmentId) {
-      const dept = await this.prisma.department.findFirst({
-        where: { id: dto.departmentId, organizationId, status: 'ACTIVE' },
-      });
-      if (!dept) throw new BadRequestException('Choose an active department from your organization.');
-    }
-    return this.prisma.user.update({
-      where: { id: userId },
-      data: { departmentId: dto.departmentId },
-      select: { id: true, fullName: true, email: true, department: { select: { id: true, name: true } } },
-    });
-  }
 }
