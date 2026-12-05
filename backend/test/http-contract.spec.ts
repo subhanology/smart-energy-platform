@@ -13,6 +13,7 @@ import { RateLimit, RateLimitGuard } from '../src/common/guards/rate-limit.guard
 import { useBodyParsing } from '../src/common/http/body-parsing';
 import { requestId } from '../src/common/middleware/request-context';
 import { StrongPassword } from '../src/common/validation/decorators';
+import { ParseDatabaseUuidPipe } from '../src/common/validation/database-uuid.pipe';
 import { createValidationPipe } from '../src/common/validation/validation.pipe';
 import { PrismaService } from '../src/prisma/prisma.service';
 
@@ -28,6 +29,7 @@ class DemoController {
   @Get('organization-action') organizationAction() { return { ok: true }; }
   @Public() @Post('signup') signup(@Body() dto: SignupDto) { return dto.email; }
   @Get('item/:id') item(@Param('id', ParseUUIDPipe) id: string) { return id; }
+  @Get('database-item/:id') databaseItem(@Param('id', ParseDatabaseUuidPipe) id: string) { return id; }
   @Public() @Get('dup') dup(): never {
     throw new Prisma.PrismaClientKnownRequestError('Unique constraint failed on the fields: (`organizationId`,`code`)', {
       code: 'P2002', clientVersion: 'x', meta: { target: ['organizationId', 'code'] },
@@ -153,4 +155,14 @@ test('rate limiter returns 429 with Retry-After after the limit', async () => {
   assert.equal(r.status, 429);
   assert.ok(Number(r.headers.get('retry-after')) > 0);
   assert.equal((await r.json()).code, 'RATE_LIMITED');
+});
+
+
+test('database UUID pipe accepts legacy PostgreSQL UUID-shaped IDs', async () => {
+  const legacyId = '30f559f3-fc6f-e96b-4a51-080ee6fd0978';
+  const accepted = await call('/database-item/' + legacyId, { user: 'userA' });
+  assert.equal(accepted.status, 200);
+  assert.equal(await accepted.text(), legacyId);
+  const rejected = await call('/database-item/not-a-uuid', { user: 'userA' });
+  assert.equal(rejected.status, 400);
 });
