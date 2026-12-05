@@ -1,4 +1,4 @@
-import { IsEmail, IsIn, IsOptional, IsString, Length, MaxLength } from 'class-validator';
+import { IsEmail, IsIn, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
 import { EmptyToUndefined, NormalizeEmail, StrongPassword, Trim } from '../../common/validation/decorators';
 
 export const ORGANIZATION_TYPES = [
@@ -10,7 +10,7 @@ export const ORGANIZATION_TYPES = [
 ] as const;
 
 export class RegisterDto {
-  @Trim() @IsString() @Length(2, 160, { message: 'Organization name must be 2-160 characters.' })
+  @Trim() @IsString() @Length(2, 160, { message: 'Organization name must be 2-160 characters.' }) @Matches(/\\p{L}/u, { message: 'Organization name must contain at least one letter.' })
   organizationName!: string;
 
   @IsOptional() @IsIn(ORGANIZATION_TYPES, { message: 'Choose a valid organization type.' })
@@ -19,7 +19,7 @@ export class RegisterDto {
   @IsOptional() @EmptyToUndefined() @Trim() @IsString() @MaxLength(120)
   country?: string;
 
-  @Trim() @IsString() @Length(2, 120, { message: 'Full name must be 2-120 characters.' })
+  @Trim() @IsString() @Length(2, 120, { message: 'Full name must be 2-120 characters.' }) @Matches(/^[\\p{L}\\p{M} .'-]+$/u, { message: 'Enter a valid name using letters, spaces, apostrophes, periods or hyphens.' }) @Matches(/\\p{L}/u, { message: 'Full name must contain at least one letter.' })
   fullName!: string;
 
   @NormalizeEmail() @IsEmail({}, { message: 'Enter a valid e-mail address.' }) @MaxLength(254)
