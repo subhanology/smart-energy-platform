@@ -1,6 +1,6 @@
 import { MeterType } from '@prisma/client';
-import { IsDateString, IsEnum, IsOptional, IsString, IsUUID, Length, MaxLength, ValidateIf, IsNumber, Min, Max } from 'class-validator';
-import { Trim } from '../../common/validation/decorators';
+import { IsDateString, IsEnum, IsOptional, IsString, IsDatabaseUuid, Length, MaxLength, ValidateIf, IsNumber, Min, Max } from 'class-validator';
+import { IsDatabaseUuid, Trim } from '../../common/validation/decorators';
 
 /** For nullable fields, `null` clears the value and omitting the field leaves it unchanged. */
 export class UpdateMeterDto {
@@ -13,13 +13,13 @@ export class UpdateMeterDto {
   @IsOptional() @IsEnum(MeterType, { message: 'Choose main meter or submeter.' })
   meterType?: MeterType;
 
-  @IsOptional() @IsUUID('all', { message: 'Choose a building.' })
+  @IsOptional() @IsDatabaseUuid({ message: 'Choose a building.' })
   buildingId?: string;
 
-  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID('all', { message: 'Choose a valid department.' })
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsDatabaseUuid({ message: 'Choose a valid department.' })
   departmentId?: string | null;
 
-  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID('all', { message: 'Choose a valid parent meter.' })
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsDatabaseUuid({ message: 'Choose a valid parent meter.' })
   parentMeterId?: string | null;
 
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsDateString({}, { message: 'Enter a valid installation date.' })
