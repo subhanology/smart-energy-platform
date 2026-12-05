@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
-const frontendRoot = path.resolve(import.meta.dirname, '..');
+const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const excluded = new Set(['node_modules', '.git', 'dist', '.test-dist']);
 
 function walk(directory) {
@@ -30,7 +31,6 @@ for (const file of tsxFiles) {
       module: ts.ModuleKind.ESNext,
       jsx: ts.JsxEmit.ReactJSX,
       esModuleInterop: true,
-      importsNotUsedAsValues: ts.ImportsNotUsedAsValues.Remove,
       verbatimModuleSyntax: false,
       removeComments: false,
     },
