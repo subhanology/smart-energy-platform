@@ -7,7 +7,7 @@ const ADDRESS_PATTERN = /^[\p{L}\p{M}0-9 .,'#()&/-]+$/u;
 const PLACE_PATTERN = /^[\p{L}\p{M} .'-]+$/u;
 
 export class UpdateOrganizationDto {
-  @IsOptional() @EmptyToUndefined() @Trim() @IsString() @Length(2, 160, { message: 'Organization name must be 2-160 characters.' }) @Matches(NAME_PATTERN, { message: 'Use letters, numbers, spaces and ordinary punctuation for the organization name.' }) @Matches(/\p{L}/u, { message: 'Organization name must contain at least one letter.' })
+  @IsOptional() @Trim() @IsString() @Length(2, 160, { message: 'Organization name must be 2-160 characters.' }) @Matches(NAME_PATTERN, { message: 'Use letters, numbers, spaces and ordinary punctuation for the organization name.' }) @Matches(/\p{L}/u, { message: 'Organization name must contain at least one letter.' })
   name?: string;
 
   @IsOptional() @IsIn(ORGANIZATION_TYPES, { message: 'Choose a valid organization type.' })
