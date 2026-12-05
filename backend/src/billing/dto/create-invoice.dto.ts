@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsDateString, IsNumber, IsOptional, IsString, Length, Max, Min } from 'class-validator';
-import { EmptyToUndefined, Trim } from '../../common/validation/decorators';
+import { EmptyToUndefined, Trim, IsDatabaseUuid } from '../../common/validation/decorators';
 
 export class CreateInvoiceDto {
   @Trim() @IsString() @Length(1, 80) invoiceNumber!: string;
