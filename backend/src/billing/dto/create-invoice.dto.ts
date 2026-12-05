@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsDateString, IsNumber, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
-import { EmptyToUndefined, Trim } from '../../common/validation/decorators';
+import { IsDateString, IsNumber, IsOptional, IsString, IsDatabaseUuid, Length, Max, Min } from 'class-validator';
+import { EmptyToUndefined, Trim, IsDatabaseUuid } from '../../common/validation/decorators';
 
 export class CreateInvoiceDto {
   @Trim() @IsString() @Length(1, 80) invoiceNumber!: string;
@@ -15,7 +15,7 @@ export class CreateInvoiceDto {
   @IsOptional() @Trim() @IsString() @Length(3, 3) currency?: string;
   @IsOptional() @IsDateString() issueDate?: string;
   @IsDateString() dueDate!: string;
-  @IsOptional() @EmptyToUndefined() @IsUUID('all') buildingId?: string;
-  @IsOptional() @EmptyToUndefined() @IsUUID('all') meterId?: string;
+  @IsOptional() @EmptyToUndefined() @IsDatabaseUuid() buildingId?: string;
+  @IsOptional() @EmptyToUndefined() @IsDatabaseUuid() meterId?: string;
   @IsOptional() @Trim() @IsString() notes?: string;
 }
