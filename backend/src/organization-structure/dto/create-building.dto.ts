@@ -1,23 +1,23 @@
-import { IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, Length, Max, Matches, Min } from 'class-validator';
 import { EmptyToUndefined, Trim } from '../../common/validation/decorators';
 
 export class CreateBuildingDto {
-  @Trim() @IsString() @Length(2, 140, { message: 'Name must be 2-140 characters.' })
+  @Trim() @IsString() @Length(2, 140, { message: 'Name must be 2-140 characters.' }) @Matches(/^[\\p{L}\\p{M}0-9 .,'()&/-]+$/u, { message: 'Use letters and numbers; the name must contain at least one letter.' }) @Matches(/\\p{L}/u, { message: 'Name must contain at least one letter.' })
   name!: string;
 
   @Trim() @IsString() @Length(1, 40, { message: 'Code must be 1-40 characters.' })
   code!: string;
 
-  @IsOptional() @EmptyToUndefined() @Trim() @IsString() @Length(2, 80)
+  @IsOptional() @EmptyToUndefined() @Trim() @IsString() @Length(2, 80) @Matches(/^[\\p{L}\\p{M}0-9 .,'()&/-]+$/u, { message: 'Use letters and numbers; the type must contain at least one letter.' }) @Matches(/\\p{L}/u, { message: 'Type must contain at least one letter.' })
   buildingType?: string;
 
-  @IsOptional() @EmptyToUndefined() @Trim() @IsString() @Length(2, 200)
+  @IsOptional() @EmptyToUndefined() @Trim() @IsString() @Length(2, 200) @Matches(/^[\\p{L}\\p{M}0-9 .,'#()&/-]+$/u, { message: 'Enter a valid street address.' }) @Matches(/\\p{L}/u, { message: 'Address must contain at least one letter.' })
   address?: string;
 
-  @IsOptional() @EmptyToUndefined() @Trim() @IsString() @Length(2, 100)
+  @IsOptional() @EmptyToUndefined() @Trim() @IsString() @Length(2, 100) @Matches(/^[\\p{L}\\p{M} .'-]+$/u, { message: 'City must contain letters only.' }) @Matches(/\\p{L}/u, { message: 'Enter a valid city name.' })
   city?: string;
 
-  @IsOptional() @EmptyToUndefined() @Trim() @IsString() @Length(2, 120)
+  @IsOptional() @EmptyToUndefined() @Trim() @IsString() @Length(2, 120) @Matches(/^[\\p{L}\\p{M} .'-]+$/u, { message: 'Country must contain letters only.' }) @Matches(/\\p{L}/u, { message: 'Enter a valid country name.' })
   country?: string;
 
   @IsOptional() @IsInt() @Min(0) @Max(300)
