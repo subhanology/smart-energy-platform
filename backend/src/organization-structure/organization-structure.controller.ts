@@ -1,6 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { AuthenticatedUser, CurrentUser } from '../common/decorators/current-user.decorator';
-import { AssignDepartmentDto } from './dto/assign-department.dto';
 import { CreateBuildingDto } from './dto/create-building.dto';
 import { CreateDepartmentDto } from './dto/create-department.dto';
 import { UpdateBuildingDto } from './dto/update-building.dto';
@@ -62,8 +61,4 @@ export class OrganizationStructureController {
     return this.structure.setDepartmentStatus(u.organizationId, id, 'ACTIVE');
   }
 
-  @Patch('users/:id/department')
-  assignDepartment(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: AssignDepartmentDto) {
-    return this.structure.assignUserDepartment(u.organizationId, id, dto);
-  }
 }
