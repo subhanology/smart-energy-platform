@@ -1,6 +1,6 @@
 import { applyDecorators } from '@nestjs/common';
 import { Transform } from 'class-transformer';
-import { IsString, Length, Matches } from 'class-validator';
+import { IsString, Length, Matches, ValidationOptions } from 'class-validator';
 
 /** Trims surrounding whitespace on string input (leaves non-strings for the validators to reject). */
 export const Trim = () => Transform(({ value }) => (typeof value === 'string' ? value.trim() : value));
@@ -24,3 +24,9 @@ export const StrongPassword = () =>
     Length(12, 72, { message: PASSWORD_HELP }),
     Matches(PASSWORD_PATTERN, { message: PASSWORD_HELP }),
   );
+
+/** PostgreSQL UUID text shape; unlike IsUUID, this permits legacy MD5-derived values. */
+export const DATABASE_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const IsDatabaseUuid = (validationOptions?: ValidationOptions) =>
+  Matches(DATABASE_UUID_PATTERN, validationOptions);
