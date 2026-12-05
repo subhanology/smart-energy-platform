@@ -9,9 +9,9 @@ const codePattern = /^[\p{L}\p{M}0-9_-]+$/u;
 function optionalText(errors: Record<string, string>, values: Values, field: string, label: string, min: number, max: number, pattern: RegExp, patternMessage: string, requireLetter = false) {
   const value = (values[field] ?? '').trim();
   if (!value) return;
-  if (value.length < min || value.length > max) errors[field] = \`\${label} must be \${min}-\${max} characters.\`;
+  if (value.length < min || value.length > max) errors[field] = label + ' must be ' + min + '-' + max + ' characters.';
   else if (!pattern.test(value)) errors[field] = patternMessage;
-  else if (requireLetter && !hasLetter(value)) errors[field] = \`\${label} must contain at least one letter.\`;
+  else if (requireLetter && !hasLetter(value)) errors[field] = label + ' must contain at least one letter.';
 }
 
 export function validateOrganizationForm(values: Values) {
