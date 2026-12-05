@@ -1,6 +1,6 @@
 import { MeterType } from '@prisma/client';
 import { IsDateString, IsEnum, IsOptional, IsString, Length, MaxLength, IsNumber, Min, Max } from 'class-validator';
-import { EmptyToUndefined, Trim } from '../../common/validation/decorators';
+import { EmptyToUndefined, Trim, IsDatabaseUuid } from '../../common/validation/decorators';
 
 export class CreateMeterDto {
   @Trim() @IsString() @Length(2, 80, { message: 'Meter ID must be 2-80 characters.' })
