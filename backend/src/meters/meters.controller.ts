@@ -1,4 +1,5 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseDatabaseUuidPipe, Patch, Post, Query } from '@nestjs/common';
+import { ParseDatabaseUuidPipe } from '../common/validation/database-uuid.pipe';
 import { AuthenticatedUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import { CreateMeterDto } from './dto/create-meter.dto';
 import { ListMetersQueryDto } from './dto/list-meters-query.dto';
@@ -17,7 +18,7 @@ export class MetersController {
   }
 
   @Get(':id')
-  get(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+  get(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string) {
     return this.meters.get(u.organizationId, id);
   }
 
@@ -27,12 +28,12 @@ export class MetersController {
   }
 
   @Patch(':id')
-  update(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateMeterDto) {
+  update(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string, @Body() dto: UpdateMeterDto) {
     return this.meters.update(u.organizationId, id, dto);
   }
 
   @HttpCode(200) @Patch(':id/status')
-  setStatus(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateMeterStatusDto) {
+  setStatus(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string, @Body() dto: UpdateMeterStatusDto) {
     return this.meters.setStatus(u.organizationId, id, dto.status);
   }
 }
