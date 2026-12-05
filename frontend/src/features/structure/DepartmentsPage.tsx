@@ -11,6 +11,7 @@ import { useAction, useAsync, useFormState } from '../../lib/hooks';
 import { can } from '../../lib/permissions';
 import type { Building, Department } from '../../types/api';
 import { useAuth } from '../auth/AuthContext';
+import { validateDepartmentForm } from '../../lib/module2-validation';
 
 export function DepartmentsPage() {
   const auth = useAuth();
@@ -20,7 +21,19 @@ export function DepartmentsPage() {
   const buildings = useAsync((s) => structureApi.listBuildings(s), []);
   const [editing, setEditing] = useState<Department | 'new' | null>(null);
   const [toggling, setToggling] = useState<Department | null>(null);
+  const [deleting, setDeleting] = useState<Department | null>(null);
   const toggle = useAction(structureApi.setDepartmentActive);
+  const remove = useAction(structureApi.deleteDepartment);
+
+  async function confirmDelete() {
+    if (!deleting) return;
+    const result = await remove.run(deleting.id);
+    if (result.ok) {
+      toast.success(result.data.message);
+      setDeleting(null);
+      list.reload();
+    }
+  }
 
   async function confirmToggle() {
     if (!toggling) return;
@@ -58,6 +71,7 @@ export function DepartmentsPage() {
                 <div className="row">
                   <Button size="sm" variant="secondary" onClick={() => setEditing(d)}>Edit</Button>
                   <Button size="sm" variant="ghost" onClick={() => { toggle.reset(); setToggling(d); }}>{d.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}</Button>
+                  <Button size="sm" variant="danger" onClick={() => { remove.reset(); setDeleting(d); }}>Delete</Button>
                 </div>
               ),
             }] : []),
@@ -71,6 +85,18 @@ export function DepartmentsPage() {
           buildings={(buildings.data ?? []).filter((b) => b.status === 'ACTIVE')}
           onClose={() => setEditing(null)}
           onSaved={(message) => { toast.success(message); setEditing(null); list.reload(); }}
+        />
+      )}
+      {deleting && (
+        <ConfirmDialog
+          title="Permanently delete department?"
+          message={<>“{deleting.name}” will be permanently removed only if it has no meters, invoices, energy budgets, alert rules or historical alerts. No dependent or historical records will be deleted automatically.</>}
+          confirmLabel="Delete permanently"
+          danger
+          pending={remove.pending}
+          error={remove.error?.message}
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleting(null)}
         />
       )}
       {toggling && (
@@ -98,6 +124,7 @@ function DepartmentFormModal({ department, buildings, onClose, onSaved }: {
     description: department?.description ?? '',
     buildingId: department?.building?.id ?? '',
   });
+  const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
   const save = useAction(async () => {
     const v = form.values;
     const payload: DepartmentInput = {
@@ -112,11 +139,14 @@ function DepartmentFormModal({ department, buildings, onClose, onSaved }: {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    const errors = validateDepartmentForm(form.values);
+    setClientErrors(errors);
+    if (Object.keys(errors).length) return;
     const result = await save.run();
     if (result.ok) onSaved(department ? 'Department updated.' : 'Department added.');
   }
 
-  const fe = save.fieldErrors;
+  const fe = { ...save.fieldErrors, ...clientErrors };
   return (
     <Modal
       title={department ? 'Edit department' : 'Add department'}
