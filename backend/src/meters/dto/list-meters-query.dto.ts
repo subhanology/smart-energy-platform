@@ -1,6 +1,6 @@
 import { MeterStatus, MeterType } from '@prisma/client';
-import { IsEnum, IsOptional, IsString, IsDatabaseUuid, MaxLength } from 'class-validator';
-import { IsDatabaseUuid, Trim } from '../../common/validation/decorators';
+import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
+import { Trim } from '../../common/validation/decorators';
 
 export class ListMetersQueryDto {
   @IsOptional() @IsDatabaseUuid() buildingId?: string;
