@@ -13,5 +13,5 @@
     "incremental": false
   },
   "include": ["src/**/*", "test/**/*"],
-  "exclude": ["src/main.tsx", "src/lib/config.ts"]
+  "exclude": ["src/main.jsx", "src/lib/config.ts"]
 }
