@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsDateString, IsIn, IsNumber, IsOptional, IsString, IsDatabaseUuid, Length, Max, Min } from 'class-validator';
-import { Trim, IsDatabaseUuid } from '../../common/validation/decorators';
+import { IsDateString, IsIn, IsNumber, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+import { Trim } from '../../common/validation/decorators';
 
 export class CreateBudgetDto {
   @IsDatabaseUuid() departmentId!: string;
