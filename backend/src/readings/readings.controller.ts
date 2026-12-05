@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, Get, HttpCode, Param, ParseDatabaseUuidPipe, Patch, Post, Query,
+  BadRequestException, Body, Controller, Get, HttpCode, Param, Patch, Post, Query,
   UploadedFile, UseInterceptors,
 } from '@nestjs/common';
 import { ParseDatabaseUuidPipe } from '../common/validation/database-uuid.pipe';
