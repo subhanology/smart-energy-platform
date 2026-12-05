@@ -1,4 +1,4 @@
-import { IsDateString, IsIn, IsOptional, IsDatabaseUuid } from 'class-validator';
+import { IsDateString, IsIn, IsOptional } from 'class-validator';
 import { IsDatabaseUuid } from '../../common/validation/decorators';
 
 export class ConsumptionQueryDto {
