@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseDatabaseUuidPipe, Patch, Post, Query } from '@nestjs/common';
+import { ParseDatabaseUuidPipe } from '../common/validation/database-uuid.pipe';
 import { CurrentUser, AuthenticatedUser } from '../common/decorators/current-user.decorator';
 import { AlertsService } from './alerts.service';
 import { CreateAlertRuleDto } from './dto/create-alert-rule.dto';
@@ -18,7 +19,7 @@ export class AlertsController {
   }
 
   @Patch('alerts/rules/:id')
-  updateRule(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateAlertRuleDto) {
+  updateRule(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string, @Body() dto: UpdateAlertRuleDto) {
     return this.alerts.updateRule(user.organizationId, id, dto);
   }
 
@@ -31,17 +32,17 @@ export class AlertsController {
   evaluate(@CurrentUser() user: AuthenticatedUser) { return this.alerts.evaluate(user.organizationId); }
 
   @Get('alerts/:id')
-  get(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+  get(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string) {
     return this.alerts.getAlert(user.organizationId, id);
   }
 
   @Patch('alerts/:id')
-  update(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateAlertDto) {
+  update(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string, @Body() dto: UpdateAlertDto) {
     return this.alerts.updateAlert(user.organizationId, user.userId, id, dto);
   }
 
   @Get('alerts/:id/history')
-  history(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+  history(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string) {
     return this.alerts.history(user.organizationId, id);
   }
 
@@ -51,7 +52,7 @@ export class AlertsController {
   }
 
   @Patch('notifications/:id/read')
-  markRead(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+  markRead(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string) {
     return this.alerts.markNotificationRead(user.organizationId, user.userId, id);
   }
 }
