@@ -56,8 +56,6 @@ model User {
   passwordResets     PasswordResetToken[]
   meterReadings      MeterReading[]
   readingCorrections MeterReadingCorrection[]
-  department         Department?              @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  departmentId       String?                  @db.Uuid
   createdAlertRules  AlertRule[]               @relation("AlertRuleCreator")
   assignedAlerts     Alert[]                   @relation("AlertAssignee")
   alertHistory       AlertHistory[]            @relation("AlertHistoryActor")
@@ -139,7 +137,6 @@ model Department {
   updatedAt       DateTime           @updatedAt
   organization    Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   building        Building?          @relation(fields: [buildingId], references: [id], onDelete: SetNull)
-  users           User[]
   meters          ElectricityMeter[]
   utilityInvoices UtilityInvoice[]
   energyBudgets   DepartmentEnergyBudget[]
