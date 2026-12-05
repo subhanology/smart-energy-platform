@@ -1,5 +1,5 @@
 import { IsDateString, IsIn, IsNumber, IsOptional, IsString, Length, Max, Min } from 'class-validator';
-import { Trim } from '../../common/validation/decorators';
+import { Trim, IsDatabaseUuid } from '../../common/validation/decorators';
 import { Type } from 'class-transformer';
 
 export class UpdateBudgetDto {
