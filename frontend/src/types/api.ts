@@ -55,7 +55,7 @@ export interface Department {
   description: string | null;
   status: ActiveStatus;
   building: { id: string; name: string; code: string } | null;
-  _count: { users: number; meters: number };
+  _count: { meters: number };
 }
 
 export interface AppUser {
@@ -66,7 +66,6 @@ export interface AppUser {
   role: Role;
   status: ActiveStatus;
   createdAt: string;
-  department: { id: string; name: string } | null;
 }
 
 export interface Meter {
