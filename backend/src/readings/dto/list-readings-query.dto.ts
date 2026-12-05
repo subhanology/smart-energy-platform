@@ -1,5 +1,5 @@
 import { ReadingStatus } from '@prisma/client';
-import { IsEnum, IsISO8601, IsOptional, IsDatabaseUuid } from 'class-validator';
+import { IsEnum, IsISO8601, IsOptional } from 'class-validator';
 import { IsDatabaseUuid } from '../../common/validation/decorators';
 import { PaginationQueryDto } from '../../common/validation/pagination.dto';
 
