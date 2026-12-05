@@ -61,6 +61,36 @@ export class OrganizationStructureService {
     return this.prisma.building.update({ where: { id }, data: { status } });
   }
 
+
+  async deleteBuilding(organizationId: string, id: string) {
+    await this.findBuilding(organizationId, id);
+    return this.prisma.$transaction(async (tx) => {
+      const [departments, meters, invoices, alertRules, alerts] = await Promise.all([
+        tx.department.count({ where: { organizationId, buildingId: id } }),
+        tx.electricityMeter.count({ where: { organizationId, buildingId: id } }),
+        tx.utilityInvoice.count({ where: { organizationId, buildingId: id } }),
+        tx.alertRule.count({ where: { organizationId, buildingId: id } }),
+        tx.alert.count({ where: { organizationId, entityType: 'BUILDING', entityId: id } }),
+      ]);
+      const dependencies = [
+        departments > 0 && `${departments} department(s)`,
+        meters > 0 && `${meters} meter(s)`,
+        invoices > 0 && `${invoices} utility invoice(s)`,
+        alertRules > 0 && `${alertRules} alert rule(s)`,
+        alerts > 0 && `${alerts} historical alert(s)`,
+      ].filter(Boolean);
+      if (dependencies.length) {
+        throw new ConflictException({
+          code: 'DEPENDENCIES_EXIST',
+          message: `This building cannot be deleted because it is linked to ${dependencies.join(', ')}. Reassign or remove those records first. Historical records are never deleted automatically.`,
+          details: [{ field: 'building', message: dependencies.join(', ') }],
+        });
+      }
+      await tx.building.delete({ where: { id } });
+      return { success: true, message: 'Building permanently deleted.' };
+    });
+  }
+
   /* ---------------------------------------------------------- departments */
 
   listDepartments(organizationId: string) {
@@ -129,5 +159,35 @@ export class OrganizationStructureService {
     return this.prisma.department.update({ where: { id }, data: { status }, include: { building: BUILDING_REF } });
   }
 
+
+
+  async deleteDepartment(organizationId: string, id: string) {
+    await this.findDepartment(organizationId, id);
+    return this.prisma.$transaction(async (tx) => {
+      const [meters, invoices, budgets, alertRules, alerts] = await Promise.all([
+        tx.electricityMeter.count({ where: { organizationId, departmentId: id } }),
+        tx.utilityInvoice.count({ where: { organizationId, departmentId: id } }),
+        tx.departmentEnergyBudget.count({ where: { organizationId, departmentId: id } }),
+        tx.alertRule.count({ where: { organizationId, departmentId: id } }),
+        tx.alert.count({ where: { organizationId, entityType: 'DEPARTMENT', entityId: id } }),
+      ]);
+      const dependencies = [
+        meters > 0 && `${meters} meter(s)`,
+        invoices > 0 && `${invoices} utility invoice(s)`,
+        budgets > 0 && `${budgets} energy budget(s)`,
+        alertRules > 0 && `${alertRules} alert rule(s)`,
+        alerts > 0 && `${alerts} historical alert(s)`,
+      ].filter(Boolean);
+      if (dependencies.length) {
+        throw new ConflictException({
+          code: 'DEPENDENCIES_EXIST',
+          message: `This department cannot be deleted because it is linked to ${dependencies.join(', ')}. Reassign or remove those records first. Historical records are never deleted automatically.`,
+          details: [{ field: 'department', message: dependencies.join(', ') }],
+        });
+      }
+      await tx.department.delete({ where: { id } });
+      return { success: true, message: 'Department permanently deleted.' };
+    });
+  }
 
 }

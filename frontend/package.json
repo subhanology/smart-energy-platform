@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "preview": "vite preview",
-    "test": "node scripts/run-tests.mjs"
+    "test": "node scripts/run-tests.mjs",
+    "convert:jsx": "node scripts/convert-tsx-to-jsx.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
