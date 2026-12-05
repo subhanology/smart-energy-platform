@@ -50,7 +50,6 @@ export function DepartmentsPage() {
           columns={[
             { header: 'Department', cell: (d) => <><strong>{d.name}</strong><div className="muted small">{d.code}</div></> },
             { header: 'Building', cell: (d) => d.building?.name ?? '—' },
-            { header: 'Users', cell: (d) => d._count.users, align: 'right' },
             { header: 'Meters', cell: (d) => d._count.meters, align: 'right' },
             { header: 'Status', cell: (d) => <Badge value={d.status} /> },
             ...(canEdit ? [{
@@ -77,7 +76,7 @@ export function DepartmentsPage() {
       {toggling && (
         <ConfirmDialog
           title={toggling.status === 'ACTIVE' ? 'Deactivate department?' : 'Activate department?'}
-          message={toggling.status === 'ACTIVE' ? <>“{toggling.name}” will no longer be selectable for new meters or users.</> : <>“{toggling.name}” will become available again.</>}
+          message={toggling.status === 'ACTIVE' ? <>“{toggling.name}” will no longer be selectable for new meters.</> : <>“{toggling.name}” will become available again.</>}
           confirmLabel={toggling.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
           danger={toggling.status === 'ACTIVE'}
           pending={toggle.pending}
