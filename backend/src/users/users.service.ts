@@ -1,7 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
-import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 
 const USER_SELECT = {
@@ -12,7 +10,6 @@ const USER_SELECT = {
   role: true,
   status: true,
   createdAt: true,
-  department: { select: { id: true, name: true } },
 } as const;
 
 @Injectable()
@@ -38,21 +35,6 @@ export class UsersService {
       code: 'CONFLICT',
       message: 'That e-mail is already in use.',
       details: [{ field: 'email', message: 'This e-mail is already registered.' }],
-    });
-  }
-
-  async create(organizationId: string, dto: CreateUserDto) {
-    if (await this.prisma.user.findUnique({ where: { email: dto.email } })) throw this.emailTaken();
-    return this.prisma.user.create({
-      data: {
-        organizationId,
-        fullName: dto.fullName,
-        email: dto.email,
-        role: 'ORGANIZATION_USER',
-        contactDetails: dto.contactDetails,
-        passwordHash: await bcrypt.hash(dto.temporaryPassword, 12),
-      },
-      select: USER_SELECT,
     });
   }
 
