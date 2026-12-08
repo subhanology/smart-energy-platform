@@ -61,6 +61,39 @@ export class OrganizationStructureService {
     return this.prisma.building.update({ where: { id }, data: { status } });
   }
 
+
+  /** Permanently delete only when no records depend on this building. Historical/financial data is never cascaded. */
+  async deleteBuilding(organizationId: string, id: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const building = await tx.building.findFirst({ where: { id, organizationId } });
+      if (!building) throw new NotFoundException('Building not found in your organization.');
+
+      const [departments, meters, alertRules, invoices, alerts] = await Promise.all([
+        tx.department.count({ where: { organizationId, buildingId: id } }),
+        tx.electricityMeter.count({ where: { organizationId, buildingId: id } }),
+        tx.alertRule.count({ where: { organizationId, buildingId: id } }),
+        tx.utilityInvoice.count({ where: { organizationId, buildingId: id } }),
+        tx.alert.count({ where: { organizationId, entityType: 'BUILDING', entityId: id } }),
+      ]);
+      const dependencies = [
+        departments && `${departments} department(s)`,
+        meters && `${meters} meter(s)`,
+        alertRules && `${alertRules} alert rule(s)`,
+        invoices && `${invoices} utility invoice(s)`,
+        alerts && `${alerts} alert record(s)`,
+      ].filter(Boolean);
+      if (dependencies.length) {
+        throw new ConflictException({
+          code: 'DEPENDENCIES_EXIST',
+          message: 'This building cannot be permanently deleted because it has dependent records. Reassign or remove those records first.',
+          details: [{ field: 'id', message: `Dependencies: ${dependencies.join(', ')}.` }],
+        });
+      }
+      await tx.building.delete({ where: { id } });
+      return { id, deleted: true };
+    });
+  }
+
   /* ---------------------------------------------------------- departments */
 
   listDepartments(organizationId: string) {
@@ -127,6 +160,39 @@ export class OrganizationStructureService {
       }
     }
     return this.prisma.department.update({ where: { id }, data: { status }, include: { building: BUILDING_REF } });
+  }
+
+
+  /** Permanently delete only when no records depend on this department. */
+  async deleteDepartment(organizationId: string, id: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const department = await tx.department.findFirst({ where: { id, organizationId } });
+      if (!department) throw new NotFoundException('Department not found in your organization.');
+
+      const [meters, invoices, budgets, alertRules, alerts] = await Promise.all([
+        tx.electricityMeter.count({ where: { organizationId, departmentId: id } }),
+        tx.utilityInvoice.count({ where: { organizationId, departmentId: id } }),
+        tx.departmentEnergyBudget.count({ where: { organizationId, departmentId: id } }),
+        tx.alertRule.count({ where: { organizationId, departmentId: id } }),
+        tx.alert.count({ where: { organizationId, entityType: 'DEPARTMENT', entityId: id } }),
+      ]);
+      const dependencies = [
+        meters && `${meters} meter(s)`,
+        invoices && `${invoices} utility invoice(s)`,
+        budgets && `${budgets} energy budget(s)`,
+        alertRules && `${alertRules} alert rule(s)`,
+        alerts && `${alerts} alert record(s)`,
+      ].filter(Boolean);
+      if (dependencies.length) {
+        throw new ConflictException({
+          code: 'DEPENDENCIES_EXIST',
+          message: 'This department cannot be permanently deleted because it has dependent records. Reassign or remove those records first.',
+          details: [{ field: 'id', message: `Dependencies: ${dependencies.join(', ')}.` }],
+        });
+      }
+      await tx.department.delete({ where: { id } });
+      return { id, deleted: true };
+    });
   }
 
 
