@@ -1,5 +1,18 @@
--- Invoices are associated with a specific electricity meter. Existing meter IDs are retained;
--- historical invoices without a meter remain readable but cannot be reconciled until migrated.
+-- Associate legacy building-level invoices with the building's main meter when possible.
+-- Historical invoices that cannot be matched remain visible but need a meter assignment before reconciliation.
+UPDATE "UtilityInvoice" AS invoice
+SET "meterId" = (
+  SELECT meter."id"
+  FROM "ElectricityMeter" AS meter
+  WHERE meter."organizationId" = invoice."organizationId"
+    AND meter."buildingId" = invoice."buildingId"
+    AND meter."meterType" = 'MAIN'
+  ORDER BY meter."createdAt" ASC
+  LIMIT 1
+)
+WHERE invoice."meterId" IS NULL
+  AND invoice."buildingId" IS NOT NULL;
+
 ALTER TABLE "UtilityInvoice"
   DROP COLUMN IF EXISTS "taxes",
   DROP COLUMN IF EXISTS "otherCharges",
