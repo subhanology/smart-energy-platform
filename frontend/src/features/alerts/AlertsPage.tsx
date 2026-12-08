@@ -28,7 +28,7 @@ export function AlertsPage() {
     setLoading(true); setError('');
     try {
       const [a,r,b,d,m,n] = await Promise.all([alertsApi.list(filter || undefined), alertsApi.rules(), structureApi.listBuildings(), structureApi.listDepartments(), metersApi.list({status:'ACTIVE'}), alertsApi.notifications()]);
-      setAlerts(a); setRules(r); setBuildings(b); setDepartments(d); setMeters(m); setNotifications(n);
+      setAlerts(a); setRules(r); setBuildings(b); setDepartments(d); setMeters(m); setNotifications(n.filter(item => !item.readAt));
     } catch(e) { setError(e instanceof Error ? e.message : 'Unable to load alerts.'); }
     finally { setLoading(false); }
   };
@@ -45,7 +45,7 @@ export function AlertsPage() {
     } catch(e) { toast.error(e instanceof Error ? e.message : 'Unable to save threshold rule.'); }
     finally { setBusy(false); }
   };
-  const evaluate = async () => { setBusy(true); try { const r = await alertsApi.evaluate(); toast.success(`Evaluation complete: ${r.generatedAlerts} new alert(s).`); await load(); } catch(e) { toast.error(e instanceof Error ? e.message : 'Evaluation failed.'); } finally { setBusy(false); } };
+  const evaluate = async () => { setBusy(true); try { const r = await alertsApi.evaluate(); toast.success(`Evaluation complete: checked ${r.evaluatedRules} rule(s) and ${r.evaluatedBudgets} budget(s); generated ${r.generatedAlerts} new alert(s). Existing unresolved alerts and cooldowns prevent duplicates.`); await load(); } catch(e) { toast.error(e instanceof Error ? e.message : 'Evaluation failed.'); } finally { setBusy(false); } };
   const changeStatus = async (alert: AlertItem, status: AlertStatus) => { try { await alertsApi.update(alert.id,{status,note:status==='RESOLVED'?'Resolved from the alerts dashboard.':undefined}); toast.success('Alert updated.'); await load(); } catch(e) { toast.error(e instanceof Error ? e.message : 'Unable to update alert.'); } };
   return <>
     <PageHeader title="Thresholds & alerts" description="Configure energy limits, review generated alerts, and track resolution." actions={<><Button variant="secondary" onClick={() => setShowForm(v=>!v)}>{showForm?'Close form':'Add threshold'}</Button><Button onClick={() => void evaluate()} loading={busy}>Evaluate now</Button></>} />
@@ -56,10 +56,10 @@ export function AlertsPage() {
       {form.targetType==='BUILDING' && <Field label="Building" required><SelectInput required value={form.buildingId??''} onChange={e=>set('buildingId',e.target.value)}><option value="">Select building</option>{buildings.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</SelectInput></Field>}
       {form.targetType==='DEPARTMENT' && <Field label="Department" required><SelectInput required value={form.departmentId??''} onChange={e=>set('departmentId',e.target.value)}><option value="">Select department</option>{departments.map(d=><option key={d.id} value={d.id}>{d.name} · {d.code}</option>)}</SelectInput></Field>}
       <Field label="Evaluation period"><SelectInput value={form.period} onChange={e=>set('period',e.target.value as AlertRuleInput['period'])}><option value="DAILY">Daily</option><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option></SelectInput></Field>
-      <Field label="Consumption threshold" required><TextInput required type="number" min="0.0001" step="0.01" value={String(form.threshold)} onChange={e=>set('threshold',Number(e.target.value))}/></Field>
+      <Field label="Consumption threshold" required><TextInput required type="number" min="1" step="1" value={String(form.threshold)} onChange={e=>set('threshold',Number(e.target.value))}/></Field>
       <Field label="Severity"><SelectInput value={form.severity} onChange={e=>set('severity',e.target.value as AlertRuleInput['severity'])}><option value="INFO">Info</option><option value="WARNING">Warning</option><option value="CRITICAL">Critical</option></SelectInput></Field>
       <Field label="Duplicate cooldown (minutes)"><TextInput type="number" min="0" max="10080" value={String(form.cooldownMinutes)} onChange={e=>set('cooldownMinutes',Number(e.target.value))}/></Field>
-      <div className="budget-form__wide"><p className="muted small">Only valid consumption intervals are evaluated. For buildings and departments, submeter readings are preferred when available to prevent double-counting.</p><Button type="submit" loading={busy}>Save threshold rule</Button></div>
+      <div className="budget-form__wide"><Button type="submit" loading={busy}>Save threshold rule</Button></div>
     </form></section>}
     {loading ? <LoadingBlock/> : error ? <ErrorState error={error} onRetry={load}/> : <>
       <section className="monitor-kpis">
@@ -68,7 +68,7 @@ export function AlertsPage() {
         <article className="monitor-kpi"><span>Active rules</span><strong>{rules.filter(r=>r.enabled).length}</strong><small>Consumption thresholds</small></article>
       </section>
       <section className="billing-panel"><div className="monitor-panel__head"><h2>In-app notifications</h2><span className="muted small">{notifications.filter(n=>!n.readAt).length} unread</span></div>
-        {notifications.length===0?<p className="muted small">No notifications yet.</p>:<div className="billing-history">{notifications.slice(0,8).map(n=><div key={n.id}><span><strong>{n.title}</strong><br/><small>{n.message}</small></span><span>{!n.readAt&&<Button size="sm" variant="ghost" onClick={async()=>{await alertsApi.markRead(n.id);await load();}}>Mark read</Button>}<br/><small>{new Date(n.createdAt).toLocaleString()}</small></span></div>)}</div>}
+        {notifications.length===0?<p className="muted small">No unread notifications.</p>:<div className="billing-history">{notifications.slice(0,8).map(n=><div key={n.id}><span><strong>{n.title}</strong><br/><small>{n.message}</small></span><span><Button size="sm" variant="ghost" onClick={async()=>{await alertsApi.markRead(n.id);setNotifications(current=>current.filter(item=>item.id!==n.id));}}>Mark read</Button><br/><small>{new Date(n.createdAt).toLocaleString()}</small></span></div>)}</div>}
       </section>
       <section className="billing-panel"><div className="monitor-panel__head"><h2>Alert history</h2><Field label="Status"><SelectInput value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All statuses</option><option value="OPEN">Open</option><option value="ACKNOWLEDGED">Acknowledged</option><option value="INVESTIGATING">Investigating</option><option value="RESOLVED">Resolved</option></SelectInput></Field></div>
         {alerts.length===0 ? <div className="monitor-empty">No alerts found. Create a threshold rule and select Evaluate now, or add a valid meter reading to trigger automatic evaluation.</div> :
@@ -76,6 +76,5 @@ export function AlertsPage() {
       </section>
       <section className="billing-panel"><h2>Configured threshold rules</h2>{rules.length===0?<p className="muted small">No threshold rules configured.</p>:<div className="table-wrap"><table className="table"><thead><tr><th>Rule</th><th>Target</th><th>Period</th><th>Threshold</th><th>Severity</th><th>Enabled</th></tr></thead><tbody>{rules.map(r=><tr key={r.id}><td>{r.name}</td><td>{r.targetType}</td><td>{r.period}</td><td>{r.threshold}</td><td>{r.severity}</td><td><input aria-label={`Enable ${r.name}`} type="checkbox" checked={r.enabled} onChange={async e=>{await alertsApi.updateRule(r.id,{enabled:e.target.checked}); await load();}}/></td></tr>)}</tbody></table></div>}</section>
     </>}
-    <div className="billing-note"><strong>Budget alerts</strong><p>Department budgets are evaluated alongside consumption rules. Repeated unresolved conditions are suppressed, and generated alerts create in-app notifications for active users in the organization.</p></div>
   </>;
 }
