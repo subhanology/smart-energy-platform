@@ -137,7 +137,6 @@ model Department {
   organization    Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   building        Building?          @relation(fields: [buildingId], references: [id], onDelete: SetNull)
   meters          ElectricityMeter[]
-  utilityInvoices UtilityInvoice[]
   energyBudgets   DepartmentEnergyBudget[]
   alertRules      AlertRule[]
 
@@ -253,8 +252,6 @@ model UtilityInvoice {
   billedUnits            Decimal                     @db.Decimal(18, 4)
   unit                   String                      @default("kWh")
   energyCharges          Decimal                     @db.Decimal(18, 2)
-  taxes                  Decimal                     @default(0) @db.Decimal(18, 2)
-  otherCharges           Decimal                     @default(0) @db.Decimal(18, 2)
   totalAmount            Decimal                     @db.Decimal(18, 2)
   currency               String                      @default("PKR")
   issueDate              DateTime?
