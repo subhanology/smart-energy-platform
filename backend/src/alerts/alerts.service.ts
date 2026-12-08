@@ -117,7 +117,7 @@ export class AlertsService {
   }
 
   async notifications(orgId: string, userId: string) {
-    return this.prisma.inAppNotification.findMany({ where: { organizationId: orgId, userId }, orderBy: { createdAt: 'desc' }, take: 100 });
+    return this.prisma.inAppNotification.findMany({ where: { organizationId: orgId, userId, readAt: null }, orderBy: { createdAt: 'desc' }, take: 100 });
   }
 
   async markNotificationRead(orgId: string, userId: string, id: string) {
