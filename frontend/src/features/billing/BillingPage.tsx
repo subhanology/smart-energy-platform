@@ -23,7 +23,7 @@ export function BillingPage() {
   const [filter, setFilter] = useState('ALL');
   const [historyFor, setHistoryFor] = useState<string | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
-  const [reconciliation, setReconciliation] = useState<{ invoiceNumber: string; billedUnits: number; recordedConsumption: number; difference: number; intervalCount: number } | null>(null);
+  const [reconciliation, setReconciliation] = useState<{ invoiceNumber: string; billedUnits: number; recordedConsumption: number; difference: number; intervalCount: number; differencePercent: number; status: string } | null>(null);
   const invoices = useAsync((signal) => billingApi.list(signal), []);
   const summary = useAsync((signal) => billingApi.summary(signal), []);
   const meters = useAsync((signal) => metersApi.list({ status: 'ACTIVE' }, signal), []);
@@ -41,7 +41,7 @@ export function BillingPage() {
     try {
       const result = await billingApi.reconcile(invoice.id);
       const r = result.reconciliation;
-      if (r) setReconciliation({ invoiceNumber: invoice.invoiceNumber, ...r }); toast.success(r ? `Reconciliation complete: ${r.difference.toLocaleString()} kWh difference.` : 'Reconciliation saved.'); refresh();
+      if (r) setReconciliation({ invoiceNumber: invoice.invoiceNumber, ...r, differencePercent: r.billedUnits > 0 ? Math.abs(r.difference) / r.billedUnits * 100 : 0, status: result.reconciliationStatus }); toast.success(r ? `Reconciliation complete: ${r.difference.toLocaleString()} kWh difference.` : 'Reconciliation saved.'); refresh();
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Reconciliation failed.'); }
   };
   const addPayment = async (e: React.FormEvent) => {
@@ -98,7 +98,7 @@ export function BillingPage() {
       <div className="billing-form__wide"><Field label="Notes"><TextArea value={payment.notes} onChange={e => setPayment(p => ({ ...p, notes: e.target.value }))}/></Field></div>
       <div className="billing-form__wide"><Button type="submit" loading={busy}>Save payment</Button></div>
     </form></section>}
-    {reconciliation && <section className="billing-panel"><div className="billing-toolbar"><h2>Reconciliation result — {reconciliation.invoiceNumber}</h2><Button size="sm" variant="secondary" onClick={() => setReconciliation(null)}>Close</Button></div><div className="billing-kpis"><Kpi label="Billed units" value={`${reconciliation.billedUnits.toLocaleString()} kWh`} detail="From the utility invoice" /><Kpi label="Recorded consumption" value={`${reconciliation.recordedConsumption.toLocaleString()} kWh`} detail={`${reconciliation.intervalCount} valid reading interval(s)`} /><Kpi label="Difference" value={`${reconciliation.difference.toLocaleString()} kWh`} detail={reconciliation.difference > 0 ? "Invoice reports more units than the meter readings." : reconciliation.difference < 0 ? "Meter readings report more units than the invoice." : "Billed units match recorded consumption."} /></div><p className="muted small">Positive difference means billed units exceed recorded consumption. Negative difference means recorded consumption exceeds billed units. Investigate missing readings, billing-period dates, meter assignment and invoice accuracy; reconciliation does not change readings or payments.</p></section>}
+    {reconciliation && <section className="billing-panel"><div className="billing-toolbar"><h2>Reconciliation result — {reconciliation.invoiceNumber}</h2><Status value={reconciliation.status}/><Button size="sm" variant="secondary" onClick={() => setReconciliation(null)}>Close</Button></div><div className="billing-kpis"><Kpi label="Billed units" value={`${reconciliation.billedUnits.toLocaleString()} kWh`} detail="From the utility invoice" /><Kpi label="Recorded consumption" value={`${reconciliation.recordedConsumption.toLocaleString()} kWh`} detail={`${reconciliation.intervalCount} valid reading interval(s)`} /><Kpi label="Difference" value={`${reconciliation.difference.toLocaleString()} kWh`} detail={`${reconciliation.differencePercent.toFixed(2)}% difference · ${reconciliation.difference > 0 ? "Invoice reports more units." : reconciliation.difference < 0 ? "Meter readings report more units." : "Values match."}`} /></div><p className="muted small">Positive difference means billed units exceed recorded consumption. Negative difference means recorded consumption exceeds billed units. Investigate missing readings, billing-period dates, meter assignment and invoice accuracy; reconciliation does not change readings or payments.</p></section>}
   </>;
 }
 function Kpi({ label, value, detail }: { label: string; value: string; detail: string }) { return <article className="monitor-kpi"><span>{label}</span><strong>{value}</strong><small>{detail}</small></article>; }
