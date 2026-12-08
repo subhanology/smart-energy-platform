@@ -120,7 +120,7 @@ npm run build
 npm run dev
 ```
 
-Open **Utility billing** from the Energy navigation. Invoice totals are calculated as energy charges + taxes + other charges. Payment status is derived from payments and due date. Consumption reconciliation compares valid recorded consumption in the invoice billing period; building-level comparisons use main meters only to avoid double-counting submeters. Attachments are stored locally under `backend/uploads/invoices`; configure persistent storage and backups before production deployment.
+Open **Utility billing** from the Energy navigation. Each new invoice is linked to a specific kWh meter. The invoice amount is the total amount; taxes, other charges and invoice notes are not collected separately. Reconciliation compares billed units with valid consumption from that meter during the invoice billing period. Payment status is derived from payments and due date. Attachments are stored locally under `backend/uploads/invoices`; configure persistent storage and backups before production deployment.
 
 
 ## Module 10 — Energy efficiency reporting
