@@ -5,7 +5,7 @@ export interface InvoicePayment {
 }
 export interface UtilityInvoice {
   id: string; invoiceNumber: string; provider: string; billingPeriodStart: string; billingPeriodEnd: string;
-  billedUnits: number; unit: string; energyCharges: number; taxes: number; otherCharges: number;
+  billedUnits: number; unit: 'kWh'; energyCharges: number;
   totalAmount: number; currency: string; issueDate: string | null; dueDate: string; notes: string | null;
   building: { id: string; name: string; code: string } | null; buildingId: string | null; meterId: string | null;
   attachmentOriginalName: string | null; reconciliationStatus: 'NOT_RECONCILED' | 'MATCHED' | 'DISCREPANCY' | 'REVIEWED';
