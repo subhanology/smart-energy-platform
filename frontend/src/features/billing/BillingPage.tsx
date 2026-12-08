@@ -10,7 +10,7 @@ import { useToast } from '../../components/Toast';
 
 const date = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const money = (n: number, currency: string) => `${currency} ${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const initial = (): InvoiceInput => ({ invoiceNumber: '', provider: '', meterId: '', billingPeriodStart: date(new Date(new Date().getFullYear(), new Date().getMonth(), 1)), billingPeriodEnd: date(new Date()), billedUnits: 0, unit: 'kWh', energyCharges: 0, currency: 'PKR', dueDate: date(new Date()), issueDate: date(new Date()) });
+const initial = (): InvoiceInput => ({ invoiceNumber: '', provider: '', meterId: '', billingPeriodStart: date(new Date(new Date().getFullYear(), new Date().getMonth(), 1)), billingPeriodEnd: date(new Date()), billedUnits: 0, energyCharges: 0, currency: 'PKR', dueDate: date(new Date()), issueDate: date(new Date()) });
 
 export function BillingPage() {
   const toast = useToast();
@@ -68,12 +68,12 @@ export function BillingPage() {
         <Field label="Billing period start" required><TextInput required type="date" value={form.billingPeriodStart} onChange={e => set('billingPeriodStart', e.target.value)} /></Field>
         <Field label="Billing period end" required><TextInput required type="date" value={form.billingPeriodEnd} onChange={e => set('billingPeriodEnd', e.target.value)} /></Field>
         <Field label="Billed units" required><TextInput required type="number" min="0.0001" step="0.0001" value={String(form.billedUnits || '')} onChange={e => set('billedUnits', Number(e.target.value))} /></Field>
-        <Field label="Energy charges" required><TextInput required type="number" min="0" step="0.01" value={String(form.energyCharges || '')} onChange={e => set('energyCharges', Number(e.target.value))} /></Field>
+        <Field label="Invoice amount" required><TextInput required type="number" min="0" step="0.01" value={String(form.energyCharges || '')} onChange={e => set('energyCharges', Number(e.target.value))} /></Field>
         <Field label="Currency"><SelectInput value={form.currency} onChange={e => set('currency', e.target.value)}><option>PKR</option><option>USD</option><option>AED</option><option>EUR</option><option>GBP</option></SelectInput></Field>
         <Field label="Issue date"><TextInput type="date" value={form.issueDate ?? ''} onChange={e => set('issueDate', e.target.value)} /></Field>
         <Field label="Due date" required><TextInput required type="date" value={form.dueDate} onChange={e => set('dueDate', e.target.value)} /></Field>
         <Field label="Meter" required><SelectInput required value={form.meterId} onChange={e => set('meterId', e.target.value)}><option value="">Select meter</option>{(meters.data ?? []).map(m => <option key={m.id} value={m.id}>{m.name} · {m.meterIdentifier}</option>)}</SelectInput></Field>
-        <div className="billing-form__wide"><div className="billing-total">Calculated invoice total <strong>{money(form.energyCharges, form.currency)}</strong></div><FormError error={error ? { message: error } as never : null} /></div>
+        <div className="billing-form__wide"><div className="billing-total">Invoice total <strong>{money(form.energyCharges, form.currency)}</strong></div><FormError error={error ? { message: error } as never : null} /></div>
         <div className="billing-form__wide billing-actions"><Button type="submit" loading={busy}>Save invoice</Button><Button variant="secondary" onClick={() => setShowCreate(false)}>Cancel</Button></div>
       </form>
     </section>}
