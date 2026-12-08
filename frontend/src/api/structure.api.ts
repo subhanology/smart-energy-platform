@@ -28,6 +28,7 @@ export const structureApi = {
   listDepartments: (signal?: AbortSignal) => request<Department[]>('/departments', { signal }),
   createDepartment: (input: DepartmentInput) => request<Department>('/departments', { method: 'POST', body: input }),
   updateDepartment: (id: string, input: DepartmentInput) => request<Department>(`/departments/${id}`, { method: 'PATCH', body: input }),
+  deleteDepartment: (id: string) => request<{ id: string; deleted: boolean }>(`/departments/${id}`, { method: 'DELETE' }),
   setDepartmentActive: (id: string, active: boolean) =>
     request<Department>(`/departments/${id}/${active ? 'activate' : 'deactivate'}`, { method: 'PATCH' }),
 };
