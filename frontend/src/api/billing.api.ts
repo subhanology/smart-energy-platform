@@ -14,7 +14,7 @@ export interface UtilityInvoice {
 }
 export interface InvoiceInput {
   invoiceNumber: string; provider: string; billingPeriodStart: string; billingPeriodEnd: string; billedUnits: number;
-  unit: 'kWh'; energyCharges: number; currency: string; issueDate?: string;
+  energyCharges: number; currency: string; issueDate?: string;
   dueDate: string; meterId: string;
 }
 export interface PaymentInput { amount: number; paymentDate: string; reference?: string; method?: string; notes?: string; }
