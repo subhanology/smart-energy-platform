@@ -31,7 +31,6 @@ model Organization {
   buildings        Building[]
   meters           ElectricityMeter[]
   departments      Department[]
-  utilityInvoices  UtilityInvoice[]
   energyBudgets    DepartmentEnergyBudget[]
   alertRules       AlertRule[]
   alerts           Alert[]
