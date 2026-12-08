@@ -21,6 +21,7 @@ export const structureApi = {
   listBuildings: (signal?: AbortSignal) => request<Building[]>('/buildings', { signal }),
   createBuilding: (input: BuildingInput) => request<Building>('/buildings', { method: 'POST', body: input }),
   updateBuilding: (id: string, input: BuildingInput) => request<Building>(`/buildings/${id}`, { method: 'PATCH', body: input }),
+  deleteBuilding: (id: string) => request<{ id: string; deleted: boolean }>(`/buildings/${id}`, { method: 'DELETE' }),
   setBuildingActive: (id: string, active: boolean) =>
     request<Building>(`/buildings/${id}/${active ? 'activate' : 'deactivate'}`, { method: 'PATCH' }),
 
