@@ -1,4 +1,4 @@
-import { IsIn, IsInt, IsNumber, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
 import { IsDatabaseUuid } from '../../common/validation/decorators';
 import { Type } from 'class-transformer';
 
@@ -9,7 +9,7 @@ export class CreateAlertRuleDto {
   @IsOptional() @IsDatabaseUuid() buildingId?: string;
   @IsOptional() @IsDatabaseUuid() departmentId?: string;
   @IsIn(['DAILY','WEEKLY','MONTHLY']) period!: 'DAILY'|'WEEKLY'|'MONTHLY';
-  @Type(() => Number) @IsNumber() @Min(0.0001) threshold!: number;
+  @Type(() => Number) @IsInt() @Min(1) threshold!: number;
   @IsOptional() @IsIn(['INFO','WARNING','CRITICAL']) severity?: 'INFO'|'WARNING'|'CRITICAL';
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(10080) cooldownMinutes?: number;
 }
