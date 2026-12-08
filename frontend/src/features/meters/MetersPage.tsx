@@ -40,9 +40,21 @@ export function MetersPage() {
 
   const [editing, setEditing] = useState<Meter | 'new' | null>(null);
   const [changing, setChanging] = useState<{ meter: Meter; to: MeterStatus; danger?: boolean } | null>(null);
+  const [deleting, setDeleting] = useState<Meter | null>(null);
   const changeStatus = useAction(metersApi.setStatus);
+  const remove = useAction(metersApi.delete);
 
   const refresh = () => { meters.reload(); mainMeters.reload(); };
+
+  async function confirmDelete() {
+    if (!deleting) return;
+    const result = await remove.run(deleting.id);
+    if (result.ok) {
+      toast.success('Meter permanently deleted.');
+      setDeleting(null);
+      refresh();
+    }
+  }
 
   async function confirmStatus() {
     if (!changing) return;
@@ -101,6 +113,7 @@ export function MetersPage() {
               cell: (m: Meter) => (
                 <div className="row">
                   <Button size="sm" variant="secondary" onClick={() => setEditing(m)}>Edit</Button>
+                  <Button size="sm" variant="danger" onClick={() => { remove.reset(); setDeleting(m); }}>Delete</Button>
                   {STATUS_ACTIONS[m.status].map((a) => (
                     <Button key={a.to} size="sm" variant="ghost" onClick={() => { changeStatus.reset(); setChanging({ meter: m, to: a.to, danger: a.danger }); }}>{a.label}</Button>
                   ))}
@@ -119,6 +132,18 @@ export function MetersPage() {
           mainMeters={mainMeters.data ?? []}
           onClose={() => setEditing(null)}
           onSaved={(message) => { toast.success(message); setEditing(null); refresh(); }}
+        />
+      )}
+      {deleting && (
+        <ConfirmDialog
+          title="Permanently delete meter?"
+          message={<>“{deleting.name}” ({deleting.meterIdentifier}) will be permanently deleted only if it has no readings, alert rules, submeters, utility invoices or alert history. Historical readings and related records are never automatically deleted.</>}
+          confirmLabel="Delete permanently"
+          danger
+          pending={remove.pending}
+          error={remove.error?.message}
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleting(null)}
         />
       )}
       {changing && (
