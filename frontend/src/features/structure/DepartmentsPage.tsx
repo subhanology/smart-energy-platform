@@ -20,7 +20,19 @@ export function DepartmentsPage() {
   const buildings = useAsync((s) => structureApi.listBuildings(s), []);
   const [editing, setEditing] = useState<Department | 'new' | null>(null);
   const [toggling, setToggling] = useState<Department | null>(null);
+  const [deleting, setDeleting] = useState<Department | null>(null);
   const toggle = useAction(structureApi.setDepartmentActive);
+  const remove = useAction(structureApi.deleteDepartment);
+
+  async function confirmDelete() {
+    if (!deleting) return;
+    const result = await remove.run(deleting.id);
+    if (result.ok) {
+      toast.success('Department permanently deleted.');
+      setDeleting(null);
+      list.reload();
+    }
+  }
 
   async function confirmToggle() {
     if (!toggling) return;
@@ -58,6 +70,7 @@ export function DepartmentsPage() {
                 <div className="row">
                   <Button size="sm" variant="secondary" onClick={() => setEditing(d)}>Edit</Button>
                   <Button size="sm" variant="ghost" onClick={() => { toggle.reset(); setToggling(d); }}>{d.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}</Button>
+                  <Button size="sm" variant="danger" onClick={() => { remove.reset(); setDeleting(d); }}>Delete</Button>
                 </div>
               ),
             }] : []),
@@ -71,6 +84,18 @@ export function DepartmentsPage() {
           buildings={(buildings.data ?? []).filter((b) => b.status === 'ACTIVE')}
           onClose={() => setEditing(null)}
           onSaved={(message) => { toast.success(message); setEditing(null); list.reload(); }}
+        />
+      )}
+      {deleting && (
+        <ConfirmDialog
+          title="Permanently delete department?"
+          message={<>“{deleting.name}” will be permanently deleted only if it has no meters, utility invoices, energy budgets, alert rules or alert history. Linked records are never automatically deleted.</>}
+          confirmLabel="Delete permanently"
+          danger
+          pending={remove.pending}
+          error={remove.error?.message}
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleting(null)}
         />
       )}
       {toggling && (
