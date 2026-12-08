@@ -19,7 +19,19 @@ export function BuildingsPage() {
   const list = useAsync((s) => structureApi.listBuildings(s), []);
   const [editing, setEditing] = useState<Building | 'new' | null>(null);
   const [toggling, setToggling] = useState<Building | null>(null);
+  const [deleting, setDeleting] = useState<Building | null>(null);
   const toggle = useAction(structureApi.setBuildingActive);
+  const remove = useAction(structureApi.deleteBuilding);
+
+  async function confirmDelete() {
+    if (!deleting) return;
+    const result = await remove.run(deleting.id);
+    if (result.ok) {
+      toast.success('Building permanently deleted.');
+      setDeleting(null);
+      list.reload();
+    }
+  }
 
   async function confirmToggle() {
     if (!toggling) return;
@@ -60,6 +72,7 @@ export function BuildingsPage() {
                 <div className="row">
                   <Button size="sm" variant="secondary" onClick={() => setEditing(b)}>Edit</Button>
                   <Button size="sm" variant="ghost" onClick={() => { toggle.reset(); setToggling(b); }}>{b.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}</Button>
+                  <Button size="sm" variant="danger" onClick={() => { remove.reset(); setDeleting(b); }}>Delete</Button>
                 </div>
               ),
             }] : []),
@@ -72,6 +85,18 @@ export function BuildingsPage() {
           building={editing === 'new' ? null : editing}
           onClose={() => setEditing(null)}
           onSaved={(message) => { toast.success(message); setEditing(null); list.reload(); }}
+        />
+      )}
+      {deleting && (
+        <ConfirmDialog
+          title="Permanently delete building?"
+          message={<>“{deleting.name}” will be permanently deleted only if it has no departments, meters, alert rules, utility invoices or alert history. Linked records are never automatically deleted.</>}
+          confirmLabel="Delete permanently"
+          danger
+          pending={remove.pending}
+          error={remove.error?.message}
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleting(null)}
         />
       )}
       {toggling && (
