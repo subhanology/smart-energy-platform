@@ -189,6 +189,39 @@ export class MetersService {
     return this.prisma.electricityMeter.update({ where: { id }, data: { status }, include: INCLUDE });
   }
 
+
+  /** Permanently delete only when no historical or operational records reference this meter. */
+  async delete(organizationId: string, id: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const meter = await tx.electricityMeter.findFirst({ where: { id, organizationId } });
+      if (!meter) throw new NotFoundException('Meter not found in your organization.');
+
+      const [readings, alertRules, subMeters, invoices, alerts] = await Promise.all([
+        tx.meterReading.count({ where: { organizationId, meterId: id } }),
+        tx.alertRule.count({ where: { organizationId, meterId: id } }),
+        tx.electricityMeter.count({ where: { organizationId, parentMeterId: id } }),
+        tx.utilityInvoice.count({ where: { organizationId, meterId: id } }),
+        tx.alert.count({ where: { organizationId, entityType: 'METER', entityId: id } }),
+      ]);
+      const dependencies = [
+        readings && `${readings} reading(s)`,
+        alertRules && `${alertRules} alert rule(s)`,
+        subMeters && `${subMeters} submeter(s)`,
+        invoices && `${invoices} utility invoice(s)`,
+        alerts && `${alerts} alert record(s)`,
+      ].filter(Boolean);
+      if (dependencies.length) {
+        throw new ConflictException({
+          code: 'DEPENDENCIES_EXIST',
+          message: 'This meter cannot be permanently deleted because it has dependent records. Historical readings and related records are preserved. Reassign or remove dependencies first.',
+          details: [{ field: 'id', message: `Dependencies: ${dependencies.join(', ')}.` }],
+        });
+      }
+      await tx.electricityMeter.delete({ where: { id } });
+      return { id, deleted: true };
+    });
+  }
+
   private duplicateIdentifier() {
     return new ConflictException({
       code: 'CONFLICT',
