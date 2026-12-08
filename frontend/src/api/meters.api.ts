@@ -24,5 +24,6 @@ export const metersApi = {
   list: (filters: MeterFilters = {}, signal?: AbortSignal) => request<Meter[]>('/meters', { query: { ...filters }, signal }),
   create: (input: MeterInput) => request<Meter>('/meters', { method: 'POST', body: input }),
   update: (id: string, input: MeterInput) => request<Meter>(`/meters/${id}`, { method: 'PATCH', body: input }),
+  delete: (id: string) => request<{ id: string; deleted: boolean }>(`/meters/${id}`, { method: 'DELETE' }),
   setStatus: (id: string, status: MeterStatus) => request<Meter>(`/meters/${id}/status`, { method: 'PATCH', body: { status } }),
 };
