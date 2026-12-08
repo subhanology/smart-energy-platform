@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { ParseDatabaseUuidPipe } from '../common/validation/database-uuid.pipe';
 import { AuthenticatedUser, CurrentUser } from '../common/decorators/current-user.decorator';
 import { CreateBuildingDto } from './dto/create-building.dto';
@@ -27,6 +27,11 @@ export class OrganizationStructureController {
     return this.structure.updateBuilding(u.organizationId, id, dto);
   }
 
+  @HttpCode(200) @Delete('buildings/:id')
+  deleteBuilding(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string) {
+    return this.structure.deleteBuilding(u.organizationId, id);
+  }
+
   @HttpCode(200) @Patch('buildings/:id/deactivate')
   deactivateBuilding(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string) {
     return this.structure.setBuildingStatus(u.organizationId, id, 'INACTIVE');
@@ -50,6 +55,11 @@ export class OrganizationStructureController {
   @Patch('departments/:id')
   updateDepartment(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string, @Body() dto: UpdateDepartmentDto) {
     return this.structure.updateDepartment(u.organizationId, id, dto);
+  }
+
+  @HttpCode(200) @Delete('departments/:id')
+  deleteDepartment(@CurrentUser() u: AuthenticatedUser, @Param('id', ParseDatabaseUuidPipe) id: string) {
+    return this.structure.deleteDepartment(u.organizationId, id);
   }
 
   @HttpCode(200) @Patch('departments/:id/deactivate')
