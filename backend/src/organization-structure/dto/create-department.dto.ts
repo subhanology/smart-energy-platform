@@ -2,10 +2,10 @@ import { IsOptional, IsString, Length, MaxLength, Matches, ValidateIf } from 'cl
 import { EmptyToUndefined, Trim, IsDatabaseUuid } from '../../common/validation/decorators';
 
 export class CreateDepartmentDto {
-  @Trim() @IsString() @Length(2, 140, { message: 'Name must be 2-140 characters.' }) @Matches(/^[\\p{L}\\p{M}0-9 .,'()&/-]+$/u, { message: 'Use letters, numbers, spaces and ordinary punctuation for the department name.' }) @Matches(/\\p{L}/u, { message: 'Department name must contain at least one letter.' })
+  @Trim() @IsString() @Length(2, 140, { message: 'Name must be 2-140 characters.' }) @Matches(/^[\p{L}\p{M}0-9 .,'()&/-]+$/u, { message: 'Use letters, numbers, spaces and ordinary punctuation for the department name.' }) @Matches(/\p{L}/u, { message: 'Department name must contain at least one letter.' })
   name!: string;
 
-  @Trim() @IsString() @Length(1, 40, { message: 'Code must be 1-40 characters.' }) @Matches(/^[\\p{L}\\p{M}0-9_-]+$/u, { message: 'Code may contain letters, numbers, hyphens or underscores only.' })
+  @Trim() @IsString() @Length(1, 40, { message: 'Code must be 1-40 characters.' }) @Matches(/^[\p{L}\p{M}0-9_-]+$/u, { message: 'Code may contain letters, numbers, hyphens or underscores only.' })
   code!: string;
 
   @IsOptional() @EmptyToUndefined() @Trim() @IsString() @Length(2, 500, { message: 'Description must be 2-500 characters.' })
