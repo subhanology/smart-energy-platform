@@ -1,4 +1,4 @@
-import { IsOptional, IsString, Length, MaxLength, Matches, ValidateIf } from 'class-validator';
+import { IsOptional, IsString, Length, Matches, ValidateIf } from 'class-validator';
 import { EmptyToUndefined, Trim, IsDatabaseUuid } from '../../common/validation/decorators';
 
 export class CreateDepartmentDto {
