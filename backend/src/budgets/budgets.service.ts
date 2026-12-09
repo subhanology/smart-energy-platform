@@ -141,7 +141,7 @@ export class BudgetsService {
           organizationId: budget.organizationId, currency: budget.currency,
           billingPeriodStart: { lte: end }, billingPeriodEnd: { gte: start },
         },
-        select: { id: true, departmentId: true, buildingId: true, meterId: true, totalAmount: true, billingPeriodStart: true, billingPeriodEnd: true },
+        select: { id: true, meter: { select: { departmentId: true } }, totalAmount: true, billingPeriodStart: true, billingPeriodEnd: true },
       });
       for (const invoice of invoices) {
         const overlapStart = Math.max(start.getTime(), invoice.billingPeriodStart.getTime());
@@ -150,34 +150,7 @@ export class BudgetsService {
         const overlapDays = Math.max(0, utcDay(new Date(overlapEnd)) - utcDay(new Date(overlapStart)) + 1);
         if (!overlapDays) continue;
         const periodAmount = n(invoice.totalAmount) * Math.min(1, overlapDays / invoiceDays);
-        if (invoice.departmentId === budget.departmentId) {
-          actual += periodAmount; sourceCount++;
-          continue;
-        }
-        if (invoice.departmentId) continue;
-        if (invoice.meterId) {
-          const meter = await this.prisma.electricityMeter.findFirst({
-            where: { id: invoice.meterId, organizationId: budget.organizationId },
-            select: { departmentId: true },
-          });
-          if (meter?.departmentId === budget.departmentId) { actual += periodAmount; sourceCount++; }
-          continue;
-        }
-        if (!invoice.buildingId || invoice.buildingId !== budget.department.buildingId) continue;
-        const departments = await this.prisma.department.findMany({
-          where: { organizationId: budget.organizationId, buildingId: invoice.buildingId, status: 'ACTIVE' },
-          select: { id: true },
-        });
-        const shares = await Promise.all(departments.map(async (d) => ({
-          id: d.id,
-          consumption: (await this.consumptionForDepartment(budget.organizationId, d.id, invoice.billingPeriodStart, invoice.billingPeriodEnd)).consumption,
-        })));
-        const totalConsumption = shares.reduce((sum, x) => sum + x.consumption, 0);
-        const own = shares.find((x) => x.id === budget.departmentId)?.consumption ?? 0;
-        if (totalConsumption > 0 && own > 0) {
-          actual += periodAmount * own / totalConsumption;
-          sourceCount++;
-        }
+        if (invoice.meter?.departmentId === budget.departmentId) { actual += periodAmount; sourceCount++; }
       }
     }
     actual = Number(actual.toFixed(2));

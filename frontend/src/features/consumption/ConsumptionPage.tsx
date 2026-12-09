@@ -27,7 +27,7 @@ export function ConsumptionPage() {
   const data = report.data;
 
   return <>
-    <PageHeader title="Energy monitoring" description="Understand electricity consumption from validated cumulative meter readings." />
+    <PageHeader title="Energy monitoring" />
     <section className="monitor-filters">
       <Field label="From"><TextInput type="date" value={from} onChange={e => setFrom(e.target.value)} /></Field>
       <Field label="To"><TextInput type="date" value={to} onChange={e => setTo(e.target.value)} /></Field>
@@ -52,7 +52,6 @@ export function ConsumptionPage() {
         <Breakdown title="Consumption by department" rows={data.departments.map(x => ({ name: x.name, value: x.value, unit: x.unit }))} />
       </div>
       <section className="monitor-panel"><div className="monitor-panel__head"><h2>Highest-consuming meters</h2></div>{data.meters.length ? <div className="table-wrap"><table className="table"><thead><tr><th>Meter</th><th>Meter ID</th><th className="is-right">Consumption</th></tr></thead><tbody>{data.meters.slice(0, 10).map(m => <tr key={`${m.id}-${m.unit}`}><td>{m.name}</td><td>{m.identifier}</td><td className="is-right">{fmt(m.value, m.unit)}</td></tr>)}</tbody></table></div> : <p className="muted">No meter consumption data for this period.</p>}</section>
-      <section className="monitor-footnote"><strong>Data quality & interpretation</strong><p>{data.dataQuality.note}</p>{data.latestReading && <p>Latest valid reading: <strong>{data.latestReading.meter.name}</strong> ({data.latestReading.meter.meterIdentifier}) — {fmt(Number(data.latestReading.readingValue), data.latestReading.meter.unit)} at {new Date(data.latestReading.readingAt).toLocaleString()}.</p>}</section>
     </> : null}
   </>;
 }

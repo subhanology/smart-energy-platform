@@ -5,17 +5,17 @@ export interface InvoicePayment {
 }
 export interface UtilityInvoice {
   id: string; invoiceNumber: string; provider: string; billingPeriodStart: string; billingPeriodEnd: string;
-  billedUnits: number; unit: string; energyCharges: number; taxes: number; otherCharges: number;
-  totalAmount: number; currency: string; issueDate: string | null; dueDate: string; notes: string | null;
-  building: { id: string; name: string; code: string } | null; buildingId: string | null; meterId: string | null;
+  billedUnits: number; unit: 'kWh'; energyCharges: number;
+  totalAmount: number; currency: string; issueDate: string | null; dueDate: string;
+  meter: { id: string; name: string; meterIdentifier: string; building: { id: string; name: string; code: string } } | null; meterId: string | null;
   attachmentOriginalName: string | null; reconciliationStatus: 'NOT_RECONCILED' | 'MATCHED' | 'DISCREPANCY' | 'REVIEWED';
   recordedConsumption: number | null; consumptionDifference: number | null; reconciliationNotes: string | null;
   paidAmount: number; outstandingAmount: number; paymentStatus: 'PENDING' | 'PARTIALLY_PAID' | 'PAID' | 'OVERDUE'; payments: InvoicePayment[];
 }
 export interface InvoiceInput {
   invoiceNumber: string; provider: string; billingPeriodStart: string; billingPeriodEnd: string; billedUnits: number;
-  unit: string; energyCharges: number; taxes: number; otherCharges: number; currency: string; issueDate?: string;
-  dueDate: string; buildingId?: string; meterId?: string; notes?: string;
+  energyCharges: number; currency: string; issueDate?: string;
+  dueDate: string; meterId: string;
 }
 export interface PaymentInput { amount: number; paymentDate: string; reference?: string; method?: string; notes?: string; }
 export interface BillingSummary { invoiceCount: number; totalInvoiced: number | null; totalPaid: number | null; outstanding: number | null; totalsByCurrency: { currency: string; totalInvoiced: number; totalPaid: number; outstanding: number }[]; overdueCount: number; pendingCount: number; currency: string; }

@@ -7,7 +7,7 @@ import { ReconcileInvoiceDto } from './dto/reconcile-invoice.dto';
 
 const num = (v: Prisma.Decimal | null | undefined) => v ? Number(v.toString()) : 0;
 const invoiceInclude = {
-  building: { select: { id: true, name: true, code: true } },
+  meter: { select: { id: true, name: true, meterIdentifier: true, building: { select: { id: true, name: true, code: true } } } },
   payments: { orderBy: { paymentDate: 'desc' as const } },
 };
 
@@ -28,7 +28,7 @@ export class BillingService {
     const dueDay = new Date(invoice.dueDate); dueDay.setHours(0, 0, 0, 0);
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const paymentStatus = outstanding <= 0.009 ? 'PAID' : dueDay < today ? 'OVERDUE' : paidAmount > 0 ? 'PARTIALLY_PAID' : 'PENDING';
-    return { ...invoice, billedUnits: num(invoice.billedUnits), energyCharges: num(invoice.energyCharges), taxes: num(invoice.taxes), otherCharges: num(invoice.otherCharges), totalAmount: total, recordedConsumption: invoice.recordedConsumption === null ? null : num(invoice.recordedConsumption), consumptionDifference: invoice.consumptionDifference === null ? null : num(invoice.consumptionDifference), paidAmount: Number(paidAmount.toFixed(2)), outstandingAmount: outstanding, paymentStatus };
+    return { ...invoice, billedUnits: num(invoice.billedUnits), energyCharges: num(invoice.energyCharges), totalAmount: total, recordedConsumption: invoice.recordedConsumption === null ? null : num(invoice.recordedConsumption), consumptionDifference: invoice.consumptionDifference === null ? null : num(invoice.consumptionDifference), paidAmount: Number(paidAmount.toFixed(2)), outstandingAmount: outstanding, paymentStatus };
   }
 
   async summary(organizationId: string) {
@@ -67,26 +67,18 @@ export class BillingService {
     const start = new Date(dto.billingPeriodStart), end = new Date(dto.billingPeriodEnd), due = new Date(dto.dueDate);
     if (/^\d{4}-\d{2}-\d{2}$/.test(dto.billingPeriodEnd)) end.setUTCHours(23, 59, 59, 999);
     if (start > end) throw new BadRequestException('Billing period start must be before its end.');
-    const taxes = dto.taxes ?? 0, otherCharges = dto.otherCharges ?? 0;
-    const total = Number((dto.energyCharges + taxes + otherCharges).toFixed(2));
-    if (dto.buildingId) {
-      const building = await this.prisma.building.findFirst({ where: { id: dto.buildingId, organizationId } });
-      if (!building) throw new BadRequestException('Choose a building from your organization.');
-    }
-    if (dto.meterId) {
-      const meter = await this.prisma.electricityMeter.findFirst({ where: { id: dto.meterId, organizationId } });
-      if (!meter) throw new BadRequestException('Choose a meter from your organization.');
-      if (dto.buildingId && meter.buildingId !== dto.buildingId) throw new BadRequestException('The selected meter does not belong to the selected building.');
-      if (meter.unit !== (dto.unit ?? 'kWh')) throw new BadRequestException(`The selected meter uses ${meter.unit}; invoice unit must match.`);
-    }
+    const total = Number(dto.energyCharges.toFixed(2));
+    const meter = await this.prisma.electricityMeter.findFirst({ where: { id: dto.meterId, organizationId } });
+    if (!meter) throw new BadRequestException('Choose a meter from your organization.');
+    if (meter.unit !== 'kWh') throw new BadRequestException('Utility invoices must use kWh meters.');
     try {
       const created = await this.prisma.utilityInvoice.create({ data: {
         organizationId, invoiceNumber: dto.invoiceNumber, provider: dto.provider,
         billingPeriodStart: start, billingPeriodEnd: end, billedUnits: dto.billedUnits,
-        unit: dto.unit ?? 'kWh', energyCharges: dto.energyCharges, taxes, otherCharges,
+        unit: 'kWh', energyCharges: dto.energyCharges,
         totalAmount: total, currency: (dto.currency ?? 'PKR').toUpperCase(),
         issueDate: dto.issueDate ? new Date(dto.issueDate) : null, dueDate: due,
-        buildingId: dto.buildingId ?? null, meterId: dto.meterId ?? null, notes: dto.notes ?? null,
+        meterId: dto.meterId,
       }, include: invoiceInclude });
       return this.present(created);
     } catch (error) {
@@ -97,12 +89,10 @@ export class BillingService {
 
   async reconcile(organizationId: string, id: string, dto: ReconcileInvoiceDto) {
     const invoice = await this.findInvoice(organizationId, id);
-    const meterFilter: Prisma.ElectricityMeterWhereInput = invoice.meterId
-      ? { id: invoice.meterId }
-      : { buildingId: invoice.buildingId ?? undefined, meterType: 'MAIN' };
-    if (!invoice.meterId && !invoice.buildingId) throw new BadRequestException('Choose a building or a specific meter on the invoice before reconciling consumption.');
+    if (!invoice.meterId) throw new BadRequestException('This older invoice has no meter assigned. Create a new meter-linked invoice to reconcile it.');
+    const meterFilter: Prisma.ElectricityMeterWhereInput = { id: invoice.meterId };
     const records = await this.prisma.meterReading.findMany({
-      where: { organizationId, status: 'VALID', consumption: { not: null }, readingAt: { gt: invoice.billingPeriodStart, lte: invoice.billingPeriodEnd }, meter: { organizationId, unit: invoice.unit, ...meterFilter } },
+      where: { organizationId, status: 'VALID', consumption: { not: null }, readingAt: { gt: invoice.billingPeriodStart, lte: invoice.billingPeriodEnd }, meter: { organizationId, unit: 'kWh', ...meterFilter } },
       select: { consumption: true },
     });
     const recorded = records.reduce((s, r) => s + num(r.consumption), 0);
@@ -113,7 +103,7 @@ export class BillingService {
       reconciliationNotes: dto.notes ?? (Math.abs(diff) < 0.0001 ? 'Invoice units match recorded consumption.' : 'Consumption discrepancy requires investigation.'),
       reconciledAt: new Date(),
     }, include: invoiceInclude });
-    return { ...this.present(saved), reconciliation: { billedUnits: num(invoice.billedUnits), recordedConsumption: recorded, difference: diff, intervalCount: records.length, note: 'Building-level reconciliation sums MAIN meters only to avoid double-counting submeters. A meter-specific invoice uses that meter only.' } };
+    return { ...this.present(saved), reconciliation: { billedUnits: num(invoice.billedUnits), recordedConsumption: recorded, difference: diff, intervalCount: records.length, note: 'Reconciliation compares this invoice with valid consumption intervals from its selected meter only.' } };
   }
 
   async addPayment(organizationId: string, invoiceId: string, dto: CreatePaymentDto) {

@@ -117,7 +117,7 @@ export class AlertsService {
   }
 
   async notifications(orgId: string, userId: string) {
-    return this.prisma.inAppNotification.findMany({ where: { organizationId: orgId, userId }, orderBy: { createdAt: 'desc' }, take: 100 });
+    return this.prisma.inAppNotification.findMany({ where: { organizationId: orgId, userId, readAt: null }, orderBy: { createdAt: 'desc' }, take: 100 });
   }
 
   async markNotificationRead(orgId: string, userId: string, id: string) {
@@ -194,7 +194,7 @@ export class AlertsService {
         const sub = readings.filter(r => r.meter.meterType === 'SUBMETER');
         actual = (sub.length ? sub : readings).reduce((sum, r) => sum + num(r.consumption), 0) * num(budget.tariffRate);
       } else {
-        const invoices = await this.prisma.utilityInvoice.findMany({ where: { organizationId: orgId, departmentId: budget.departmentId, currency: budget.currency, billingPeriodStart: { lte: budget.periodEnd }, billingPeriodEnd: { gte: budget.periodStart } }, select: { totalAmount: true } });
+        const invoices = await this.prisma.utilityInvoice.findMany({ where: { organizationId: orgId, meter: { departmentId: budget.departmentId }, currency: budget.currency, billingPeriodStart: { lte: budget.periodEnd }, billingPeriodEnd: { gte: budget.periodStart } }, select: { totalAmount: true } });
         actual = invoices.reduce((sum, i) => sum + num(i.totalAmount), 0);
       }
       const utilization = num(budget.amount) > 0 ? actual / num(budget.amount) * 100 : 0;

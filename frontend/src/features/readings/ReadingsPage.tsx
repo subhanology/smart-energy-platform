@@ -75,7 +75,6 @@ export function ReadingsPage() {
     <>
       <PageHeader
         title="Meter readings"
-        description="Cumulative readings, consumption and data quality review."
         actions={canWrite && (
           <>
             <Button variant="secondary" onClick={() => setImporting(true)}>Import file</Button>
@@ -146,7 +145,6 @@ export function ReadingsPage() {
           {readings.data && <Pagination page={readings.data.page} pageSize={readings.data.pageSize} total={readings.data.total} onChange={setPage} />}
         </>
       )}
-      <p className="muted small">Readings are cumulative: consumption is the difference from the previous valid reading. A reading lower than its predecessor is held for review.</p>
 
       {adding && <AddReadingModal meters={activeMeters} onClose={() => setAdding(false)} onSaved={(m) => { toast.success(m); setAdding(false); refresh(); }} />}
       {importing && <ImportModal onClose={() => setImporting(false)} onImported={refresh} />}

@@ -31,7 +31,6 @@ model Organization {
   buildings        Building[]
   meters           ElectricityMeter[]
   departments      Department[]
-  utilityInvoices  UtilityInvoice[]
   energyBudgets    DepartmentEnergyBudget[]
   alertRules       AlertRule[]
   alerts           Alert[]
@@ -118,7 +117,6 @@ model Building {
   departments     Department[]
   meters          ElectricityMeter[]
   alertRules      AlertRule[]
-  utilityInvoices UtilityInvoice[]
 
   @@unique([organizationId, code])
   @@index([organizationId, status])
@@ -138,7 +136,6 @@ model Department {
   organization    Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   building        Building?          @relation(fields: [buildingId], references: [id], onDelete: SetNull)
   meters          ElectricityMeter[]
-  utilityInvoices UtilityInvoice[]
   energyBudgets   DepartmentEnergyBudget[]
   alertRules      AlertRule[]
 
@@ -181,6 +178,7 @@ model ElectricityMeter {
   parentMeter      ElectricityMeter?  @relation("MeterHierarchy", fields: [parentMeterId], references: [id], onDelete: SetNull)
   subMeters        ElectricityMeter[] @relation("MeterHierarchy")
   readings         MeterReading[]
+  utilityInvoices  UtilityInvoice[]
   alertRules       AlertRule[]
 
   @@unique([organizationId, meterIdentifier])
@@ -245,7 +243,6 @@ enum InvoiceReconciliationStatus {
 model UtilityInvoice {
   id                     String                      @id @default(uuid()) @db.Uuid
   organizationId         String                      @db.Uuid
-  buildingId             String?                     @db.Uuid
   meterId                String?                     @db.Uuid
   invoiceNumber          String
   provider               String
@@ -254,13 +251,10 @@ model UtilityInvoice {
   billedUnits            Decimal                     @db.Decimal(18, 4)
   unit                   String                      @default("kWh")
   energyCharges          Decimal                     @db.Decimal(18, 2)
-  taxes                  Decimal                     @default(0) @db.Decimal(18, 2)
-  otherCharges           Decimal                     @default(0) @db.Decimal(18, 2)
   totalAmount            Decimal                     @db.Decimal(18, 2)
   currency               String                      @default("PKR")
   issueDate              DateTime?
   dueDate                DateTime
-  notes                  String?
   attachmentOriginalName String?
   attachmentStorageName  String?
   attachmentMimeType     String?
@@ -272,15 +266,14 @@ model UtilityInvoice {
   createdAt              DateTime                    @default(now())
   updatedAt              DateTime                    @updatedAt
   organization           Organization                @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  building               Building?                   @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  meter                  ElectricityMeter?           @relation(fields: [meterId], references: [id], onDelete: Restrict)
   payments               InvoicePayment[]
-  department             Department?                 @relation(fields: [departmentId], references: [id])
-  departmentId           String?                     @db.Uuid
 
   @@unique([organizationId, invoiceNumber])
   @@index([organizationId, dueDate])
   @@index([organizationId, billingPeriodStart, billingPeriodEnd])
   @@index([organizationId, reconciliationStatus])
+  @@index([organizationId, meterId])
 }
 
 model InvoicePayment {
