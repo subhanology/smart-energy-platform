@@ -18,7 +18,7 @@ const NAME_PATTERN = /^[\\p{L}\\p{M}0-9 .,'()&/-]+$/u;\nconst ADDRESS_PATTERN = 
   @IsOptional() @EmptyToUndefined() @Trim() @IsString() @Length(2, 120, { message: 'Country must be 2-120 characters.' }) @Matches(PLACE_PATTERN, { message: 'Country may contain letters, spaces, apostrophes or hyphens only.' }) @Matches(/\\p{L}/u, { message: 'Country must contain at least one letter.' })
   country?: string;
 
-  @IsOptional() @Trim() @IsEmail({}, { message: 'Enter a valid e-mail address.' }) @MaxLength(254)
+  @IsOptional() @EmptyToUndefined() @Trim() @IsEmail({}, { message: 'Enter a valid e-mail address.' }) @MaxLength(254)
   contactEmail?: string;
 
   @IsOptional() @EmptyToUndefined() @Trim() @IsString() @Length(7, 40, { message: 'Phone number must be 7-40 characters.' }) @Matches(/^\\+?[0-9\\s().-]+$/, { message: 'Enter a valid phone number.' }) @Matches(/[0-9]/, { message: 'Phone number must contain at least one digit.' })
