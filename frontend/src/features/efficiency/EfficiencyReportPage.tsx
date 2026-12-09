@@ -48,7 +48,7 @@ export function EfficiencyReportPage() {
       </section>
       <section className="monitor-panel"><h2>Building performance</h2><PerformanceTable rows={data.buildingPerformance}/></section>
       <section className="monitor-panel"><h2>Department performance</h2><PerformanceTable rows={data.departmentPerformance}/></section>
-      <section className="monitor-panel"><h2>Usage observations</h2>{data.observations.length?<ul>{data.observations.map((x,i)=><li key={i}>{x}</li>)}</ul>:<p className="muted">No notable changes were identified in the available data.</p>}<p className="muted small">{data.methodology}</p></section>
+      <section className="monitor-panel"><h2>Usage observations</h2>{data.observations.length?<ul>{data.observations.map((x,i)=><li key={i}>{x}</li>)}</ul>:<p className="muted">No notable changes were identified in the available data.</p>}</section>
     </>:null}
   </>;
 }
