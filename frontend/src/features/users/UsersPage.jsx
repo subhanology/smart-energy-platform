@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { usersApi } from '../../api/users.api';
-import { Button } from '../../components/Button';
-import { DataTable } from '../../components/DataTable';
-import { Badge, ErrorState, LoadingBlock } from '../../components/Feedback';
-import { Field, FormError, FormGrid, TextInput } from '../../components/Form';
-import { ConfirmDialog, Modal } from '../../components/Modal';
-import { PageHeader } from '../../components/PageHeader';
-import { useToast } from '../../components/Toast';
-import { useAction, useAsync, useFormState } from '../../lib/hooks';
-import { formatDate } from '../../lib/format';
-import { useAuth } from '../auth/AuthContext';
+import { Button } from './../../components/Button.jsx';
+import { DataTable } from './../../components/DataTable.jsx';
+import { Badge, ErrorState, LoadingBlock } from './../../components/Feedback.jsx';
+import { Field, FormError, FormGrid, TextInput } from './../../components/Form.jsx';
+import { ConfirmDialog, Modal } from './../../components/Modal.jsx';
+import { PageHeader } from './../../components/PageHeader.jsx';
+import { useToast } from './../../components/Toast.jsx';
+import { useAction, useAsync, useFormState } from './../../lib/hooks.js';
+import { formatDate } from './../../lib/format.js';
+import { useAuth } from './../auth/AuthContext.jsx';
 
 export function UsersPage() {
   const { user: me } = useAuth();

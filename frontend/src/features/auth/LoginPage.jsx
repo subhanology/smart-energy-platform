@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
-import { Button } from '../../components/Button';
-import { Alert } from '../../components/Feedback';
-import { Field, FormError, TextInput } from '../../components/Form';
-import { useAction, useFormState } from '../../lib/hooks';
-import { Link, navigate, useLocation } from '../../lib/router';
-import { AuthLayout } from './AuthLayout';
-import { safeRedirectTarget, useAuth } from './AuthContext';
+import { Button } from './../../components/Button.jsx';
+import { Alert } from './../../components/Feedback.jsx';
+import { Field, FormError, TextInput } from './../../components/Form.jsx';
+import { useAction, useFormState } from './../../lib/hooks.js';
+import { Link, navigate, useLocation } from './../../lib/router.jsx';
+import { AuthLayout } from './AuthLayout.jsx';
+import { safeRedirectTarget, useAuth } from './AuthContext.jsx';
 
 export function LoginPage() {
   const auth = useAuth();

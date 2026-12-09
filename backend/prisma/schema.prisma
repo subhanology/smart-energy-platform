@@ -17,7 +17,7 @@ enum AccountStatus {
 }
 
 model Organization {
-  id               String             @id @default(uuid()) @db.Uuid
+  id               String                   @id @default(uuid()) @db.Uuid
   name             String
   organizationType String?
   address          String?
@@ -25,8 +25,8 @@ model Organization {
   country          String?
   contactEmail     String?
   phone            String?
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
   users            User[]
   buildings        Building[]
   meters           ElectricityMeter[]
@@ -35,6 +35,7 @@ model Organization {
   alertRules       AlertRule[]
   alerts           Alert[]
   notifications    InAppNotification[]
+  utilityInvoices  UtilityInvoice[]
 
   @@index([name])
 }
@@ -55,9 +56,9 @@ model User {
   passwordResets     PasswordResetToken[]
   meterReadings      MeterReading[]
   readingCorrections MeterReadingCorrection[]
-  createdAlertRules  AlertRule[]               @relation("AlertRuleCreator")
-  assignedAlerts     Alert[]                   @relation("AlertAssignee")
-  alertHistory       AlertHistory[]            @relation("AlertHistoryActor")
+  createdAlertRules  AlertRule[]              @relation("AlertRuleCreator")
+  assignedAlerts     Alert[]                  @relation("AlertAssignee")
+  alertHistory       AlertHistory[]           @relation("AlertHistoryActor")
   notifications      InAppNotification[]
 
   @@index([organizationId])
@@ -101,22 +102,22 @@ enum DepartmentStatus {
 }
 
 model Building {
-  id              String             @id @default(uuid()) @db.Uuid
-  organizationId  String             @db.Uuid
-  name            String
-  code            String
-  buildingType    String?
-  address         String?
-  city            String?
-  country         String?
-  floors          Int?
-  status          BuildingStatus     @default(ACTIVE)
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
-  organization    Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  departments     Department[]
-  meters          ElectricityMeter[]
-  alertRules      AlertRule[]
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @db.Uuid
+  name           String
+  code           String
+  buildingType   String?
+  address        String?
+  city           String?
+  country        String?
+  floors         Int?
+  status         BuildingStatus     @default(ACTIVE)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  departments    Department[]
+  meters         ElectricityMeter[]
+  alertRules     AlertRule[]
 
   @@unique([organizationId, code])
   @@index([organizationId, status])
@@ -124,20 +125,20 @@ model Building {
 }
 
 model Department {
-  id              String             @id @default(uuid()) @db.Uuid
-  organizationId  String             @db.Uuid
-  buildingId      String?            @db.Uuid
-  name            String
-  code            String
-  description     String?
-  status          DepartmentStatus   @default(ACTIVE)
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
-  organization    Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  building        Building?          @relation(fields: [buildingId], references: [id], onDelete: SetNull)
-  meters          ElectricityMeter[]
-  energyBudgets   DepartmentEnergyBudget[]
-  alertRules      AlertRule[]
+  id             String                   @id @default(uuid()) @db.Uuid
+  organizationId String                   @db.Uuid
+  buildingId     String?                  @db.Uuid
+  name           String
+  code           String
+  description    String?
+  status         DepartmentStatus         @default(ACTIVE)
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+  organization   Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  building       Building?                @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  meters         ElectricityMeter[]
+  energyBudgets  DepartmentEnergyBudget[]
+  alertRules     AlertRule[]
 
   @@unique([organizationId, code])
   @@index([organizationId, status])
@@ -290,57 +291,55 @@ model InvoicePayment {
   @@index([invoiceId, paymentDate])
 }
 
-
 enum BudgetAllocationMethod {
   PER_UNIT_TARIFF
   ALLOCATED_INVOICE
 }
 
 model DepartmentEnergyBudget {
-  id                 String                @id @default(uuid()) @db.Uuid
-  organizationId     String                @db.Uuid
-  departmentId       String                @db.Uuid
-  name               String
-  periodStart        DateTime
-  periodEnd          DateTime
-  amount             Decimal               @db.Decimal(18, 2)
-  currency           String                @default("PKR")
-  allocationMethod   BudgetAllocationMethod
-  tariffRate         Decimal?              @db.Decimal(18, 6)
-  warningThreshold   Decimal               @default(80) @db.Decimal(5, 2)
-  isActive           Boolean               @default(true)
-  version            Int                   @default(1)
-  createdAt          DateTime              @default(now())
-  updatedAt          DateTime              @updatedAt
-  organization       Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  department         Department            @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  revisions          DepartmentEnergyBudgetRevision[]
+  id               String                           @id @default(uuid()) @db.Uuid
+  organizationId   String                           @db.Uuid
+  departmentId     String                           @db.Uuid
+  name             String
+  periodStart      DateTime
+  periodEnd        DateTime
+  amount           Decimal                          @db.Decimal(18, 2)
+  currency         String                           @default("PKR")
+  allocationMethod BudgetAllocationMethod
+  tariffRate       Decimal?                         @db.Decimal(18, 6)
+  warningThreshold Decimal                          @default(80) @db.Decimal(5, 2)
+  isActive         Boolean                          @default(true)
+  version          Int                              @default(1)
+  createdAt        DateTime                         @default(now())
+  updatedAt        DateTime                         @updatedAt
+  organization     Organization                     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  department       Department                       @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  revisions        DepartmentEnergyBudgetRevision[]
 
   @@index([organizationId, departmentId, periodStart, periodEnd])
   @@index([organizationId, isActive])
 }
 
 model DepartmentEnergyBudgetRevision {
-  id                 String                @id @default(uuid()) @db.Uuid
-  organizationId     String                @db.Uuid
-  budgetId           String                @db.Uuid
-  version            Int
-  name               String
-  periodStart        DateTime
-  periodEnd          DateTime
-  amount             Decimal               @db.Decimal(18, 2)
-  currency           String
-  allocationMethod   BudgetAllocationMethod
-  tariffRate         Decimal?              @db.Decimal(18, 6)
-  warningThreshold   Decimal               @db.Decimal(5, 2)
-  changeReason       String
-  changedAt          DateTime              @default(now())
-  budget             DepartmentEnergyBudget @relation(fields: [budgetId], references: [id], onDelete: Restrict)
+  id               String                 @id @default(uuid()) @db.Uuid
+  organizationId   String                 @db.Uuid
+  budgetId         String                 @db.Uuid
+  version          Int
+  name             String
+  periodStart      DateTime
+  periodEnd        DateTime
+  amount           Decimal                @db.Decimal(18, 2)
+  currency         String
+  allocationMethod BudgetAllocationMethod
+  tariffRate       Decimal?               @db.Decimal(18, 6)
+  warningThreshold Decimal                @db.Decimal(5, 2)
+  changeReason     String
+  changedAt        DateTime               @default(now())
+  budget           DepartmentEnergyBudget @relation(fields: [budgetId], references: [id], onDelete: Restrict)
 
   @@unique([budgetId, version])
   @@index([organizationId, budgetId, changedAt])
 }
-
 
 enum AlertTargetType {
   METER
@@ -383,55 +382,55 @@ enum AlertHistoryAction {
 }
 
 model AlertRule {
-  id                 String          @id @default(uuid()) @db.Uuid
-  organizationId     String          @db.Uuid
-  name               String
-  targetType         AlertTargetType
-  meterId            String?         @db.Uuid
-  buildingId         String?         @db.Uuid
-  departmentId       String?         @db.Uuid
-  period             AlertPeriod
-  threshold          Decimal         @db.Decimal(18, 4)
-  severity           AlertSeverity   @default(WARNING)
-  cooldownMinutes    Int             @default(1440)
-  enabled            Boolean         @default(true)
-  createdById        String          @db.Uuid
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
-  organization       Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  meter              ElectricityMeter? @relation(fields: [meterId], references: [id], onDelete: Restrict)
-  building           Building?       @relation(fields: [buildingId], references: [id], onDelete: Restrict)
-  department         Department?     @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  createdBy          User            @relation("AlertRuleCreator", fields: [createdById], references: [id], onDelete: Restrict)
-  alerts             Alert[]
+  id              String            @id @default(uuid()) @db.Uuid
+  organizationId  String            @db.Uuid
+  name            String
+  targetType      AlertTargetType
+  meterId         String?           @db.Uuid
+  buildingId      String?           @db.Uuid
+  departmentId    String?           @db.Uuid
+  period          AlertPeriod
+  threshold       Decimal           @db.Decimal(18, 4)
+  severity        AlertSeverity     @default(WARNING)
+  cooldownMinutes Int               @default(1440)
+  enabled         Boolean           @default(true)
+  createdById     String            @db.Uuid
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  organization    Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  meter           ElectricityMeter? @relation(fields: [meterId], references: [id], onDelete: Restrict)
+  building        Building?         @relation(fields: [buildingId], references: [id], onDelete: Restrict)
+  department      Department?       @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  createdBy       User              @relation("AlertRuleCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  alerts          Alert[]
 
   @@index([organizationId, enabled, targetType])
 }
 
 model Alert {
-  id                 String       @id @default(uuid()) @db.Uuid
-  organizationId     String       @db.Uuid
-  ruleId             String?      @db.Uuid
-  type               AlertType
-  severity           AlertSeverity
-  status             AlertStatus  @default(OPEN)
-  title              String
-  description        String
-  entityType         AlertTargetType
-  entityId           String       @db.Uuid
-  observedValue      Decimal?     @db.Decimal(18, 4)
-  thresholdValue     Decimal?     @db.Decimal(18, 4)
-  periodStart        DateTime?
-  periodEnd          DateTime?
-  assignedToId       String?      @db.Uuid
-  createdAt          DateTime     @default(now())
-  updatedAt          DateTime     @updatedAt
-  resolvedAt         DateTime?
-  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  rule               AlertRule?   @relation(fields: [ruleId], references: [id], onDelete: SetNull)
-  assignedTo         User?        @relation("AlertAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
-  history            AlertHistory[]
-  notifications      InAppNotification[]
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @db.Uuid
+  ruleId         String?             @db.Uuid
+  type           AlertType
+  severity       AlertSeverity
+  status         AlertStatus         @default(OPEN)
+  title          String
+  description    String
+  entityType     AlertTargetType
+  entityId       String              @db.Uuid
+  observedValue  Decimal?            @db.Decimal(18, 4)
+  thresholdValue Decimal?            @db.Decimal(18, 4)
+  periodStart    DateTime?
+  periodEnd      DateTime?
+  assignedToId   String?             @db.Uuid
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  resolvedAt     DateTime?
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  rule           AlertRule?          @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  assignedTo     User?               @relation("AlertAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  history        AlertHistory[]
+  notifications  InAppNotification[]
 
   @@index([organizationId, status, createdAt])
   @@index([organizationId, entityType, entityId, status])
@@ -439,33 +438,33 @@ model Alert {
 }
 
 model AlertHistory {
-  id                 String             @id @default(uuid()) @db.Uuid
-  alertId             String             @db.Uuid
-  action              AlertHistoryAction
-  fromStatus          AlertStatus?
-  toStatus            AlertStatus?
-  note                String?
-  assignedToId        String?            @db.Uuid
-  changedById         String             @db.Uuid
-  createdAt           DateTime           @default(now())
-  alert               Alert              @relation(fields: [alertId], references: [id], onDelete: Restrict)
-  changedBy           User               @relation("AlertHistoryActor", fields: [changedById], references: [id], onDelete: Restrict)
+  id           String             @id @default(uuid()) @db.Uuid
+  alertId      String             @db.Uuid
+  action       AlertHistoryAction
+  fromStatus   AlertStatus?
+  toStatus     AlertStatus?
+  note         String?
+  assignedToId String?            @db.Uuid
+  changedById  String             @db.Uuid
+  createdAt    DateTime           @default(now())
+  alert        Alert              @relation(fields: [alertId], references: [id], onDelete: Restrict)
+  changedBy    User               @relation("AlertHistoryActor", fields: [changedById], references: [id], onDelete: Restrict)
 
   @@index([alertId, createdAt])
 }
 
 model InAppNotification {
-  id                 String       @id @default(uuid()) @db.Uuid
-  organizationId     String       @db.Uuid
-  userId             String       @db.Uuid
-  alertId            String?      @db.Uuid
-  title              String
-  message            String
-  readAt             DateTime?
-  createdAt          DateTime     @default(now())
-  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  user               User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  alert              Alert?       @relation(fields: [alertId], references: [id], onDelete: SetNull)
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  userId         String       @db.Uuid
+  alertId        String?      @db.Uuid
+  title          String
+  message        String
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  alert          Alert?       @relation(fields: [alertId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, userId, readAt, createdAt])
 }

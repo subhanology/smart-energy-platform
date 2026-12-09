@@ -1,0 +1,14 @@
+import { jsx as _jsx } from "react/jsx-runtime";
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from './app/App.jsx';
+import { ErrorBoundary } from './components/ErrorBoundary.jsx';
+import { ToastProvider } from './components/Toast.jsx';
+import { AuthProvider } from './features/auth/AuthContext.jsx';
+import { API_URL } from './lib/config.js';
+import { configureHttp } from './lib/http.js';
+import './styles/tokens.css';
+import './styles/layout.css';
+import './styles/components.css';
+configureHttp({ baseUrl: API_URL });
+createRoot(document.getElementById('root')).render(_jsx(StrictMode, { children: _jsx(ErrorBoundary, { children: _jsx(ToastProvider, { children: _jsx(AuthProvider, { children: _jsx(App, {}) }) }) }) }));

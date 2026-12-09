@@ -1,7 +1,8 @@
+import { safeRedirectTarget } from '../../lib/redirect.js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { authApi } from '../../api/auth.api';
-import { refreshSession, setAccessToken, setSessionLostHandler } from '../../lib/http';
-import { navigate } from '../../lib/router';
+import { refreshSession, setAccessToken, setSessionLostHandler } from './../../lib/http.js';
+import { navigate } from './../../lib/router.jsx';
 
 const AuthContext = createContext(null);
 const SIGNED_OUT = { status: 'unauthenticated', user: null, organization: null };
@@ -58,7 +59,5 @@ export function useAuth() {
   return context;
 }
 
-/** Only same-site paths are honoured, so a crafted ?next= link cannot bounce users to another site. */
-export function safeRedirectTarget(next) {
-  return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/';
-}
+
+export { safeRedirectTarget };

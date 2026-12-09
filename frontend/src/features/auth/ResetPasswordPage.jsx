@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { authApi } from '../../api/auth.api';
-import { Button } from '../../components/Button';
-import { Alert } from '../../components/Feedback';
-import { Field, FormError, TextInput } from '../../components/Form';
-import { useAction, useFormState } from '../../lib/hooks';
-import { Link, useLocation } from '../../lib/router';
-import { AuthLayout } from './AuthLayout';
+import { Button } from './../../components/Button.jsx';
+import { Alert } from './../../components/Feedback.jsx';
+import { Field, FormError, TextInput } from './../../components/Form.jsx';
+import { useAction, useFormState } from './../../lib/hooks.js';
+import { Link, useLocation } from './../../lib/router.jsx';
+import { AuthLayout } from './AuthLayout.jsx';
 
 export function ResetPasswordPage() {
   const token = useLocation().query.get('token');

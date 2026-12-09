@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Button } from '../../components/Button';
-import { Field, FormError, SelectInput, TextInput } from '../../components/Form';
-import { useAction, useFormState } from '../../lib/hooks';
-import { Link, navigate } from '../../lib/router';
-import { AuthLayout } from './AuthLayout';
-import { useAuth } from './AuthContext';
+import { Button } from './../../components/Button.jsx';
+import { Field, FormError, SelectInput, TextInput } from './../../components/Form.jsx';
+import { useAction, useFormState } from './../../lib/hooks.js';
+import { Link, navigate } from './../../lib/router.jsx';
+import { AuthLayout } from './AuthLayout.jsx';
+import { useAuth } from './AuthContext.jsx';
 
 const ORGANIZATION_TYPES = ['University', 'Hospital', 'Industrial Facility', 'Corporate Campus', 'Other'];
 const NAME_CHARACTERS = /^[\p{L}\p{M} .'-]+$/u;

@@ -16,7 +16,7 @@ const duplicateCode = (what: string) =>
 
 @Injectable()
 export class OrganizationStructureService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   /* ------------------------------------------------------------ buildings */
 
@@ -72,7 +72,12 @@ export class OrganizationStructureService {
         tx.department.count({ where: { organizationId, buildingId: id } }),
         tx.electricityMeter.count({ where: { organizationId, buildingId: id } }),
         tx.alertRule.count({ where: { organizationId, buildingId: id } }),
-        tx.utilityInvoice.count({ where: { organizationId, buildingId: id } }),
+        tx.utilityInvoice.count({
+          where: {
+            organizationId,
+            meter: { is: { buildingId: id } },
+          },
+        }),
         tx.alert.count({ where: { organizationId, entityType: 'BUILDING', entityId: id } }),
       ]);
       const dependencies = [
@@ -171,7 +176,12 @@ export class OrganizationStructureService {
 
       const [meters, invoices, budgets, alertRules, alerts] = await Promise.all([
         tx.electricityMeter.count({ where: { organizationId, departmentId: id } }),
-        tx.utilityInvoice.count({ where: { organizationId, departmentId: id } }),
+        tx.utilityInvoice.count({
+          where: {
+            organizationId,
+            meter: { is: { departmentId: id } },
+          },
+        }),
         tx.departmentEnergyBudget.count({ where: { organizationId, departmentId: id } }),
         tx.alertRule.count({ where: { organizationId, departmentId: id } }),
         tx.alert.count({ where: { organizationId, entityType: 'DEPARTMENT', entityId: id } }),

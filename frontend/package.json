@@ -5,22 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "typecheck": "tsc -b",
+    "build": "vite build",
     "preview": "vite preview",
-    "test": "node scripts/run-tests.mjs",
-    "convert:jsx": "node scripts/convert-tsx-to-jsx.mjs"
+    "test": "node --test test/errors.spec.js test/http.spec.js test/module2-validation.spec.js test/utils.spec.js"
   },
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@types/node": "^22.10.0",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "typescript": "~6.0.3",
     "vite": "^8.4.0"
   }
 }
