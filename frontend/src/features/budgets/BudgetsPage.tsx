@@ -82,6 +82,5 @@ export function BudgetsPage() {
       <td><div className="row"><Button size="sm" variant="secondary" onClick={() => editBudget(b)}>Edit</Button><Button size="sm" variant="ghost" onClick={() => void showRevisions(b.id)}>v{b.version} · History</Button></div></td>
     </tr>)}</tbody></table></div>}
     {revisionFor && <section className="billing-panel"><div className="monitor-panel__head"><h2>Budget revision history</h2><Button size="sm" variant="ghost" onClick={() => setRevisionFor(null)}>Close</Button></div>{revisions.length === 0 ? <p className="muted small">No changes have been made to this budget.</p> : <div className="billing-history">{revisions.map(r => <div key={r.version}><span><strong>Version {r.version}</strong><br/><small>{r.changeReason}</small></span><span>{money(Number(r.amount), r.currency)}<br/><small>{formatDate(r.changedAt)}</small></span></div>)}</div>}</section>}
-    <div className="billing-note"><strong>How expenditure is calculated</strong><p>Only valid meter-reading consumption is used. Per-unit budgets multiply department consumption by the configured tariff. Invoice budgets allocate matching utility invoice costs. Different currencies are never combined.</p></div>
   </>;
 }
