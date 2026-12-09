@@ -10,6 +10,7 @@ import { useToast } from '../../components/Toast';
 import { useAction, useAsync, useFormState } from '../../lib/hooks';
 import { can } from '../../lib/permissions';
 import type { Building, Department } from '../../types/api';
+import { validateDepartmentForm } from '../../lib/module2-validation';
 import { useAuth } from '../auth/AuthContext';
 
 export function DepartmentsPage() {
@@ -123,6 +124,7 @@ function DepartmentFormModal({ department, buildings, onClose, onSaved }: {
     description: department?.description ?? '',
     buildingId: department?.building?.id ?? '',
   });
+  const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
   const save = useAction(async () => {
     const v = form.values;
     const payload: DepartmentInput = {
@@ -137,11 +139,14 @@ function DepartmentFormModal({ department, buildings, onClose, onSaved }: {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    const errors = validateDepartmentForm(form.values);
+    setClientErrors(errors);
+    if (Object.keys(errors).length) return;
     const result = await save.run();
     if (result.ok) onSaved(department ? 'Department updated.' : 'Department added.');
   }
 
-  const fe = save.fieldErrors;
+  const fe = { ...save.fieldErrors, ...clientErrors };
   return (
     <Modal
       title={department ? 'Edit department' : 'Add department'}
