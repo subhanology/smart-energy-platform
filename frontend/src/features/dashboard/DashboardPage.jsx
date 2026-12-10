@@ -204,7 +204,7 @@ export function DashboardPage() {
         </article>
 
         <article className="dashboard-panel">
-          <PanelHeading title="Notifications" subtitle={`${notifications.data?.filter((item) => !item.readAt).length ?? 0} unread · recent history`} link="/alerts" linkLabel="Notification history" />
+          <PanelHeading title="Notifications" subtitle={`${notifications.data?.filter((item) => !item.readAt).length ?? 0} unread · recent history`} link="/alerts" linkLabel="Manage alerts" />
           {noticeError && <Alert tone="error">{noticeError}</Alert>}
           {notifications.loading && !notifications.data ? <LoadingBlock /> : notifications.error && !notifications.data ? <ErrorState error={notifications.error} onRetry={notifications.reload} /> : notifications.data?.length ? (
             <div className="dashboard-notifications">
