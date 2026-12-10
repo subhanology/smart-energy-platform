@@ -85,3 +85,4 @@
 @media (max-width: 1050px) { .dashboard-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .dashboard-main-grid { grid-template-columns: 1fr; } .dashboard-panel--wide { grid-column: auto; } .dashboard-refresh { width: 100%; justify-content: space-between; } }
 @media (max-width: 520px) { .dashboard-kpis { grid-template-columns: 1fr 1fr; gap: 8px; } .dashboard-kpi { padding: 12px; } .dashboard-kpi__top { font-size: .72rem; } .dashboard-kpi > strong { font-size: 1.15rem; } .dashboard-kpi > small { font-size: .68rem; } .dashboard-range { width: 100%; justify-content: space-between; } .dashboard-range__button { padding: 7px 6px; font-size: .72rem; } .dashboard-panel { padding: 14px; } .dashboard-panel__heading { flex-wrap: wrap; } }
+.dashboard-notification__read { flex-shrink: 0; color: var(--muted); font-size: .75rem; font-weight: 600; padding: 5px 8px; }
