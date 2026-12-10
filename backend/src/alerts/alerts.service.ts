@@ -117,7 +117,13 @@ export class AlertsService {
   }
 
   async notifications(orgId: string, userId: string) {
-    return this.prisma.inAppNotification.findMany({ where: { organizationId: orgId, userId, readAt: null }, orderBy: { createdAt: 'desc' }, take: 100 });
+    // Return recent read and unread notifications so the dashboard can act as a history center.
+    // Organization and user scoping prevents notifications from leaking across workspaces.
+    return this.prisma.inAppNotification.findMany({
+      where: { organizationId: orgId, userId },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
   }
 
   async markNotificationRead(orgId: string, userId: string, id: string) {
