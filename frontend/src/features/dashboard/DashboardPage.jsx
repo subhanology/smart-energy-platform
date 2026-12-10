@@ -54,6 +54,7 @@ export function DashboardPage() {
   const energyData = energy.data;
   const summary = energyData?.summary;
   const alertRows = alerts.data ?? [];
+  const unreadNotifications = (notifications.data ?? []).filter((item) => !item.readAt);
   const openAlerts = alertRows.filter((item) => item.status !== 'RESOLVED');
   const criticalAlerts = openAlerts.filter((item) => item.severity === 'CRITICAL');
   const budgetRows = budgets.data ?? [];
@@ -204,14 +205,14 @@ export function DashboardPage() {
         </article>
 
         <article className="dashboard-panel">
-          <PanelHeading title="Notifications" subtitle={`${notifications.data?.filter((item) => !item.readAt).length ?? 0} unread · recent history`} link="/alerts" linkLabel="Manage alerts" />
+          <PanelHeading title="Notifications" subtitle={`${unreadNotifications.length} unread`} link="/alerts" linkLabel="Manage alerts" />
           {noticeError && <Alert tone="error">{noticeError}</Alert>}
-          {notifications.loading && !notifications.data ? <LoadingBlock /> : notifications.error && !notifications.data ? <ErrorState error={notifications.error} onRetry={notifications.reload} /> : notifications.data?.length ? (
+          {notifications.loading && !notifications.data ? <LoadingBlock /> : notifications.error && !notifications.data ? <ErrorState error={notifications.error} onRetry={notifications.reload} /> : unreadNotifications.length ? (
             <div className="dashboard-notifications">
-              {notifications.data.slice(0, 5).map((item) => (
+              {unreadNotifications.slice(0, 5).map((item) => (
                 <div className="dashboard-notification" key={item.id}>
                   <div><strong>{item.title}</strong><p>{item.message}</p><small>{new Date(item.createdAt).toLocaleString()}</small></div>
-                  {!item.readAt ? <Button size="sm" variant="ghost" loading={markingId === item.id} disabled={markingId !== null} onClick={() => markNotificationRead(item.id)}>Mark read</Button> : <span className="dashboard-notification__read">Read</span>}
+                  <Button size="sm" variant="ghost" loading={markingId === item.id} disabled={markingId !== null} onClick={() => markNotificationRead(item.id)}>Mark read</Button>
                 </div>
               ))}
             </div>
