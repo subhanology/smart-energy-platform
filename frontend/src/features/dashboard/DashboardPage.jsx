@@ -40,6 +40,7 @@ export function DashboardPage() {
 
   const org = useAsync((signal) => organizationApi.get(signal), []);
   const energy = useAsync((signal) => consumptionApi.overview(filters, signal), [filters]);
+  const comparison = useAsync((signal) => analyticsApi.compare(filters.from, filters.to, undefined, undefined, signal), [filters.from, filters.to]);
   const buildingRank = useAsync((signal) => analyticsApi.benchmark(filters.from, filters.to, 'BUILDING', signal), [filters.from, filters.to]);
   const departmentRank = useAsync((signal) => analyticsApi.benchmark(filters.from, filters.to, 'DEPARTMENT', signal), [filters.from, filters.to]);
   const billing = useAsync((signal) => billingApi.summary(signal), []);
@@ -97,7 +98,7 @@ export function DashboardPage() {
         </div>
         <div className="dashboard-refresh">
           <span className="dashboard-live-dot" /> Live organization data
-          <Button size="sm" variant="secondary" onClick={() => { org.reload(); energy.reload(); buildingRank.reload(); departmentRank.reload(); billing.reload(); invoices.reload(); budgets.reload(); alerts.reload(); notifications.reload(); meters.reload(); review.reload(); }}>Refresh</Button>
+          <Button size="sm" variant="secondary" onClick={() => { org.reload(); energy.reload(); comparison.reload(); buildingRank.reload(); departmentRank.reload(); billing.reload(); invoices.reload(); budgets.reload(); alerts.reload(); notifications.reload(); meters.reload(); review.reload(); }}>Refresh</Button>
         </div>
       </div>
 
@@ -131,6 +132,21 @@ export function DashboardPage() {
               </div>
             </div>
           ) : <EmptyPanel message={energyData?.dataQuality?.chartSuppressedReason ?? 'No valid consumption intervals found for this period.'} />}
+        </article>
+
+        <article className="dashboard-panel">
+          <PanelHeading title="Period comparison" subtitle="Selected period vs the immediately preceding period" link="/analytics" linkLabel="Explore analytics" />
+          {comparison.loading && !comparison.data ? <LoadingBlock /> : comparison.error && !comparison.data ? <ErrorState error={comparison.error} onRetry={comparison.reload} /> : comparison.data?.comparisons?.length ? (
+            <div className="dashboard-comparison-list">
+              {comparison.data.comparisons.map((item) => (
+                <div className="dashboard-comparison" key={item.unit}>
+                  <div><strong>{item.unit}</strong><span>{number(item.current)} current</span></div>
+                  <div><span>{number(item.previous)} previous</span><strong className={item.changePercent == null ? '' : item.changePercent > 0 ? 'is-increase' : item.changePercent < 0 ? 'is-decrease' : ''}>{item.changePercent == null ? 'No baseline' : `${item.changePercent > 0 ? '+' : ''}${number(item.changePercent)}%`}</strong></div>
+                </div>
+              ))}
+              <p className="dashboard-comparison-note">Higher consumption is not automatically better. Comparisons use valid readings and keep different meter units separate.</p>
+            </div>
+          ) : <EmptyPanel message="No valid readings are available for both comparison periods yet." />}
         </article>
 
         <article className="dashboard-panel">
