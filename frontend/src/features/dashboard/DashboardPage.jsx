@@ -61,6 +61,9 @@ export function DashboardPage() {
   const chartSeries = energyData?.series ?? [];
   const maxChartValue = Math.max(...chartSeries.map((point) => Number(point.value)), 1);
   const needsReview = review.data?.total ?? 0;
+  const periodInvoices = invoiceRows.filter((invoice) => new Date(invoice.billingPeriodStart) <= new Date(`${to}T23:59:59.999Z`) && new Date(invoice.billingPeriodEnd) >= new Date(`${from}T00:00:00.000Z`));
+  const periodCurrencies = [...new Set(periodInvoices.map((invoice) => invoice.currency || 'PKR'))];
+  const periodCost = periodInvoices.reduce((sum, invoice) => sum + Number(invoice.totalAmount || 0), 0);
 
   async function markNotificationRead(id) {
     setMarkingId(id);
@@ -104,7 +107,7 @@ export function DashboardPage() {
 
       <section className="dashboard-kpis" aria-label="Organization key metrics">
         <KpiCard label="Energy consumed" value={summary ? summary.totalConsumption === null ? 'Mixed units' : `${number(summary.totalConsumption)} ${summary.unit}` : '—'} detail={summary ? `${number(summary.readingIntervals, 0)} valid intervals in selected period` : 'Consumption for selected period'} icon="↗" tone="green" loading={energy.loading && !energy.data} to="/consumption" />
-        <KpiCard label="Outstanding bills" value={billing.data?.outstanding == null ? currencyTotals.length > 1 ? 'Multiple currencies' : money(0) : money(billing.data.outstanding, billing.data.currency)} detail={billing.data ? `${billing.data.overdueCount} overdue · ${billing.data.pendingCount} pending` : 'Invoice balances'} icon="¤" tone="blue" loading={billing.loading && !billing.data} to="/billing" />
+        <KpiCard label="Electricity cost" value={periodCurrencies.length > 1 ? 'Multiple currencies' : periodInvoices.length ? money(periodCost, periodCurrencies[0]) : '—'} detail={periodInvoices.length ? `${periodInvoices.length} invoice(s) in selected period` : 'No invoices in selected period'} icon="¤" tone="blue" loading={invoices.loading && !invoices.data} to="/billing" />
         <KpiCard label="Active meters" value={meters.data ? number(Array.isArray(meters.data) ? meters.data.length : meters.data.total ?? 0, 0) : '—'} detail={org.data?._count?.buildings != null ? `${org.data._count.buildings} buildings · ${org.data._count.departments ?? 0} departments` : 'Operational meters'} icon="▦" tone="violet" loading={meters.loading && !meters.data} to="/meters" />
         <KpiCard label="Open alerts" value={alerts.data ? number(openAlerts.length, 0) : '—'} detail={criticalAlerts.length ? `${criticalAlerts.length} critical need attention` : 'No unresolved critical alerts'} icon="!" tone={criticalAlerts.length ? 'red' : 'amber'} loading={alerts.loading && !alerts.data} to="/alerts" />
       </section>
@@ -185,14 +188,14 @@ export function DashboardPage() {
         </article>
 
         <article className="dashboard-panel">
-          <PanelHeading title="Notifications" subtitle={`${notifications.data?.length ?? 0} unread`} link="/alerts" linkLabel="Notification history" />
+          <PanelHeading title="Notifications" subtitle={`${notifications.data?.filter((item) => !item.readAt).length ?? 0} unread · recent history`} link="/alerts" linkLabel="Notification history" />
           {noticeError && <Alert tone="error">{noticeError}</Alert>}
           {notifications.loading && !notifications.data ? <LoadingBlock /> : notifications.error && !notifications.data ? <ErrorState error={notifications.error} onRetry={notifications.reload} /> : notifications.data?.length ? (
             <div className="dashboard-notifications">
               {notifications.data.slice(0, 5).map((item) => (
                 <div className="dashboard-notification" key={item.id}>
                   <div><strong>{item.title}</strong><p>{item.message}</p><small>{new Date(item.createdAt).toLocaleString()}</small></div>
-                  <Button size="sm" variant="ghost" loading={markingId === item.id} disabled={markingId !== null} onClick={() => markNotificationRead(item.id)}>Mark read</Button>
+                  {!item.readAt ? <Button size="sm" variant="ghost" loading={markingId === item.id} disabled={markingId !== null} onClick={() => markNotificationRead(item.id)}>Mark read</Button> : <span className="dashboard-notification__read">Read</span>}
                 </div>
               ))}
             </div>
