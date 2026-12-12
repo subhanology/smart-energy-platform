@@ -16,6 +16,7 @@ import { BudgetsPage } from './../features/budgets/BudgetsPage.jsx';
 import { AlertsPage } from './../features/alerts/AlertsPage.jsx';
 import { AnalyticsPage } from './../features/analytics/AnalyticsPage.jsx';
 import { EfficiencyReportPage } from './../features/efficiency/EfficiencyReportPage.jsx';
+import { AiInsightsPage } from './../features/ai-insights/AiInsightsPage.jsx';
 export const publicRoutes = [
     { path: '/login', title: 'Sign in', element: _jsx(LoginPage, {}) },
     { path: '/register', title: 'Create workspace', element: _jsx(RegisterPage, {}) },
@@ -32,6 +33,7 @@ export const privateRoutes = [
     { path: '/meters', title: 'Meters', group: 'Energy', element: _jsx(MetersPage, {}) },
     { path: '/readings', title: 'Readings', group: 'Energy', element: _jsx(ReadingsPage, {}) },
     { path: '/consumption', title: 'Energy monitoring', group: 'Energy', element: _jsx(ConsumptionPage, {}) },
+    { path: '/ai-insights', title: 'AI insights', group: 'Energy', element: _jsx(AiInsightsPage, {}) },
     { path: '/billing', title: 'Utility billing', group: 'Energy', element: _jsx(BillingPage, {}) },
     { path: '/budgets', title: 'Department budgets', group: 'Finance', element: _jsx(BudgetsPage, {}) },
     { path: '/alerts', title: 'Thresholds & alerts', group: 'Energy', element: _jsx(AlertsPage, {}) },
