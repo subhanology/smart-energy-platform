@@ -1,4 +1,12 @@
-import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-export function PageHeader({ title, actions }) {
-    return (_jsxs("header", { className: "page-header", children: [_jsx("div", { children: _jsx("h1", { children: title }) }), actions && _jsx("div", { className: "row", children: actions })] }));
+/** `description` was already passed by many pages but never rendered; it now shows as a subtitle. */
+export function PageHeader({ title, description, actions }) {
+  return (
+    <header className="page-header">
+      <div className="page-header__text">
+        <h1>{title}</h1>
+        {description && <p className="page-header__desc">{description}</p>}
+      </div>
+      {actions && <div className="row">{actions}</div>}
+    </header>
+  );
 }

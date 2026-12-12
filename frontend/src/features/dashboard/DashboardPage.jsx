@@ -9,6 +9,7 @@ import { organizationApi } from '../../api/organization.api.js';
 import { readingsApi } from '../../api/readings.api.js';
 import { Alert, Badge, ErrorState, LoadingBlock } from '../../components/Feedback.jsx';
 import { Button } from '../../components/Button.jsx';
+import { Icon } from '../../components/Icon.jsx';
 import { PageHeader } from '../../components/PageHeader.jsx';
 import { useAsync } from '../../lib/hooks.js';
 import { Link } from '../../lib/router.jsx';
@@ -108,10 +109,10 @@ export function DashboardPage() {
       )}
 
       <section className="dashboard-kpis" aria-label="Organization key metrics">
-        <KpiCard label="Energy consumed" value={summary ? summary.totalConsumption === null ? 'Mixed units' : `${number(summary.totalConsumption)} ${summary.unit}` : '—'} detail={summary ? `${number(summary.readingIntervals, 0)} valid intervals in selected period` : 'Consumption for selected period'} icon="↗" tone="green" loading={energy.loading && !energy.data} to="/consumption" />
-        <KpiCard label="Electricity cost" value={periodCurrencies.length > 1 ? 'Multiple currencies' : periodInvoices.length ? money(periodCost, periodCurrencies[0]) : '—'} detail={periodInvoices.length ? `${periodInvoices.length} invoice(s) in selected period` : 'No invoices in selected period'} icon="¤" tone="blue" loading={invoices.loading && !invoices.data} to="/billing" />
-        <KpiCard label="Active meters" value={meters.data ? number(Array.isArray(meters.data) ? meters.data.length : meters.data.total ?? 0, 0) : '—'} detail={org.data?._count?.buildings != null ? `${org.data._count.buildings} buildings · ${org.data._count.departments ?? 0} departments` : 'Operational meters'} icon="▦" tone="violet" loading={meters.loading && !meters.data} to="/meters" />
-        <KpiCard label="Open alerts" value={alerts.data ? number(openAlerts.length, 0) : '—'} detail={criticalAlerts.length ? `${criticalAlerts.length} critical need attention` : 'No unresolved critical alerts'} icon="!" tone={criticalAlerts.length ? 'red' : 'amber'} loading={alerts.loading && !alerts.data} to="/alerts" />
+        <KpiCard label="Energy consumed" value={summary ? summary.totalConsumption === null ? 'Mixed units' : `${number(summary.totalConsumption)} ${summary.unit}` : '—'} detail={summary ? `${number(summary.readingIntervals, 0)} valid intervals in selected period` : 'Consumption for selected period'} icon={<Icon name="trend" size={17} />} tone="green" loading={energy.loading && !energy.data} to="/consumption" />
+        <KpiCard label="Electricity cost" value={periodCurrencies.length > 1 ? 'Multiple currencies' : periodInvoices.length ? money(periodCost, periodCurrencies[0]) : '—'} detail={periodInvoices.length ? `${periodInvoices.length} invoice(s) in selected period` : 'No invoices in selected period'} icon={<Icon name="currency" size={17} />} tone="blue" loading={invoices.loading && !invoices.data} to="/billing" />
+        <KpiCard label="Active meters" value={meters.data ? number(Array.isArray(meters.data) ? meters.data.length : meters.data.total ?? 0, 0) : '—'} detail={org.data?._count?.buildings != null ? `${org.data._count.buildings} buildings · ${org.data._count.departments ?? 0} departments` : 'Operational meters'} icon={<Icon name="meter" size={17} />} tone="violet" loading={meters.loading && !meters.data} to="/meters" />
+        <KpiCard label="Open alerts" value={alerts.data ? number(openAlerts.length, 0) : '—'} detail={criticalAlerts.length ? `${criticalAlerts.length} critical need attention` : 'No unresolved critical alerts'} icon={<Icon name="alerts" size={17} />} tone={criticalAlerts.length ? 'red' : 'amber'} loading={alerts.loading && !alerts.data} to="/alerts" />
       </section>
 
       <section className="dashboard-main-grid">
@@ -195,7 +196,7 @@ export function DashboardPage() {
             <div className="dashboard-alert-list">
               {openAlerts.slice(0, 5).map((item) => (
                 <Link to="/alerts" className="dashboard-alert-item" key={item.id}>
-                  <span className={`dashboard-alert-icon is-${item.severity?.toLowerCase()}`}>{item.severity === 'CRITICAL' ? '!' : '•'}</span>
+                  <span className={`dashboard-alert-icon is-${item.severity?.toLowerCase()}`}><Icon name="warning" size={15} /></span>
                   <span className="dashboard-alert-item__body"><strong>{item.title}</strong><small>{item.description}</small><small>{item.entityType} · {shortDate(item.createdAt)}</small></span>
                   <Badge value={item.severity === 'CRITICAL' ? 'REJECTED' : item.severity === 'WARNING' ? 'NEEDS_REVIEW' : 'ACTIVE'} label={item.severity} />
                 </Link>

@@ -1,60 +1,64 @@
+/* Design tokens — single source of truth for the visual identity.
+   Light theme: white / light-grey surfaces, charcoal type, restrained green accent. */
 :root {
-  --bg: #f5f7f6;
+  /* Surfaces */
+  --bg: #f6f7f6;
   --surface: #ffffff;
-  --surface-2: #eef2ef;
-  --border: #d9e0db;
-  --text: #17211b;
-  --muted: #5d6b63;
-  --primary: #1f7a4d;
-  --primary-hover: #19663f;
-  --primary-contrast: #ffffff;
-  --danger: #b3261e;
-  --danger-bg: #fdecea;
-  --warning-bg: #fff4d6;
-  --warning: #7a5600;
-  --success-bg: #e3f4ea;
-  --success: #17603a;
-  --info-bg: #e6f0fb;
-  --info: #174a85;
-  --focus: #2b7de9;
-  --radius: 10px;
-  --shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 8px 24px rgb(0 0 0 / 6%);
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  color-scheme: light dark;
-}
+  --surface-2: #f3f5f4;
+  --surface-3: #eceff0;
+  --border: #e4e8e6;
+  --border-strong: #d3d9d6;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0d1311;
-    --surface: #141c19;
-    --surface-2: #1b2622;
-    --border: #2a3731;
-    --text: #e8efea;
-    --muted: #9db0a5;
-    --primary: #4fb67f;
-    --primary-hover: #66c791;
-    --primary-contrast: #07140d;
-    --danger: #ff8a80;
-    --danger-bg: #3a1a18;
-    --warning-bg: #3a2f10;
-    --warning: #f2c75c;
-    --success-bg: #14301f;
-    --success: #7fd6a2;
-    --info-bg: #14283f;
-    --info: #8ab9f1;
-    --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 30%);
-  }
+  /* Typography colors */
+  --text: #1b201e;
+  --text-2: #3b4440;
+  --muted: #647069;
+
+  /* Brand accent (energy / sustainability) */
+  --primary: #168553;
+  --primary-hover: #116c43;
+  --primary-soft: #e9f5ee;
+  --primary-ring: rgb(22 133 83 / 22%);
+  --primary-contrast: #ffffff;
+
+  /* Semantic */
+  --danger: #b42318;
+  --danger-bg: #fdeceb;
+  --warning: #8a5a00;
+  --warning-bg: #fff4d9;
+  --success: #17603a;
+  --success-bg: #e5f4ea;
+  --info: #1d4f91;
+  --info-bg: #e8f0fb;
+  --focus: #2b7de9;
+
+  /* Shape & elevation */
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgb(16 24 20 / 5%);
+  --shadow: 0 1px 2px rgb(16 24 20 / 5%), 0 4px 16px rgb(16 24 20 / 6%);
+  --shadow-lg: 0 12px 40px rgb(16 24 20 / 16%);
+
+  /* Layout */
+  --sidebar-w: 248px;
+  --sidebar-w-collapsed: 72px;
+  --topbar-h: 60px;
+
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--font); }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14.5px/1.55 var(--font); -webkit-font-smoothing: antialiased; }
 h1, h2, h3, p { margin: 0; }
-h1 { font-size: 1.5rem; line-height: 1.25; letter-spacing: -0.01em; }
-h2 { font-size: 1.15rem; }
+h1 { font-size: 1.5rem; line-height: 1.25; letter-spacing: -0.02em; font-weight: 650; }
+h2 { font-size: 1.05rem; line-height: 1.3; letter-spacing: -0.01em; font-weight: 620; }
 a { color: var(--primary); }
 code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-size: 0.9em; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+::selection { background: var(--primary-soft); }
 .muted { color: var(--muted); }
 .small { font-size: 0.82rem; }
 .center { text-align: center; }
