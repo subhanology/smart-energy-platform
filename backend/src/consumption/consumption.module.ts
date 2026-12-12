@@ -7,6 +7,7 @@ import { EfficiencyController } from './efficiency.controller';
 import { MlClientService } from './ai/ml-client.service';
 import { HistoryDataService } from './ai/history-data.service';
 import { AiController } from './ai/ai.controller';
+import { AiPersistenceService } from './ai/ai-persistence.service';
 
 @Module({
   controllers: [
@@ -20,6 +21,7 @@ import { AiController } from './ai/ai.controller';
     AnalyticsService,
     MlClientService,
     HistoryDataService,
+    AiPersistenceService,
   ],
 })
 export class ConsumptionModule { }

@@ -8,12 +8,14 @@ import { AiForecastDto } from './dto/ai-forecast.dto';
 import { AiAnomalyDto } from './dto/ai-anomaly.dto';
 import { HistoryDataService } from './history-data.service';
 import { MlClientService } from './ml-client.service';
+import { AiPersistenceService } from './ai-persistence.service';
 
 @Controller('consumption/ai')
 export class AiController {
   constructor(
     private readonly historyData: HistoryDataService,
     private readonly mlClient: MlClientService,
+    private readonly aiPersistence: AiPersistenceService,
   ) {}
 
   @Post('forecast')
@@ -30,7 +32,7 @@ export class AiController {
       unit: dto.unit,
     });
 
-    return this.mlClient.forecast({
+    const result = await this.mlClient.forecast({
       organization_id: prepared.organizationId,
       scope_type: prepared.scopeType,
       scope_id: prepared.scopeId,
@@ -39,6 +41,13 @@ export class AiController {
       frequency: dto.frequency,
       horizon: dto.horizon,
     });
+
+    await this.aiPersistence.saveForecast(
+      user.organizationId,
+      result,
+    );
+
+    return result;
   }
 
   @Post('anomalies')
@@ -55,12 +64,19 @@ export class AiController {
       unit: dto.unit,
     });
 
-    return this.mlClient.detectAnomalies({
+    const result = await this.mlClient.detectAnomalies({
       organization_id: prepared.organizationId,
       scope_type: prepared.scopeType,
       scope_id: prepared.scopeId,
       unit: prepared.unit,
       history: prepared.history,
     });
+
+    await this.aiPersistence.saveAnomalies(
+      user.organizationId,
+      result,
+    );
+
+    return result;
   }
 }
