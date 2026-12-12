@@ -36,6 +36,8 @@ model Organization {
   alerts           Alert[]
   notifications    InAppNotification[]
   utilityInvoices  UtilityInvoice[]
+  aiForecastRuns   AiForecastRun[]
+  aiAnomalyRuns    AiAnomalyRun[]
 
   @@index([name])
 }
@@ -149,6 +151,23 @@ model Department {
 enum MeterType {
   MAIN
   SUBMETER
+}
+
+enum AiScopeType {
+  METER
+  BUILDING
+  DEPARTMENT
+}
+
+enum AiRunStatus {
+  COMPLETED
+  INSUFFICIENT_DATA
+}
+
+enum AiForecastFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
 }
 
 enum MeterStatus {
@@ -467,4 +486,41 @@ model InAppNotification {
   alert          Alert?       @relation(fields: [alertId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, userId, readAt, createdAt])
+}
+
+model AiForecastRun {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @db.Uuid
+  scopeType      AiScopeType
+  scopeId        String              @db.Uuid
+  unit           String
+  frequency      AiForecastFrequency
+  status         AiRunStatus
+  modelName      String?
+  predictions    Json
+  metrics        Json?
+  message        String?
+  generatedAt    DateTime
+  createdAt      DateTime            @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, scopeType, scopeId, generatedAt])
+}
+
+model AiAnomalyRun {
+  id             String      @id @default(uuid()) @db.Uuid
+  organizationId String      @db.Uuid
+  scopeType      AiScopeType
+  scopeId        String      @db.Uuid
+  unit           String
+  status         AiRunStatus
+  anomalies      Json
+  message        String?
+  generatedAt    DateTime
+  createdAt      DateTime    @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, scopeType, scopeId, generatedAt])
 }

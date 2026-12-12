@@ -31,6 +31,9 @@ export class EnvVars {
   @IsUrl({ require_tld: false })
   FRONTEND_URL: string = 'http://localhost:5173';
 
+  @IsUrl({ require_tld: false })
+  ML_SERVICE_URL: string = 'http://127.0.0.1:8001';
+
   @Transform(toInt) @IsInt() @Min(1) @Max(65535)
   PORT: number = 3000;
 
@@ -58,7 +61,7 @@ export function validateEnv(config: Record<string, unknown>): EnvVars {
   if (problems.length > 0) {
     throw new Error(
       `Invalid environment configuration:\n  - ${problems.join('\n  - ')}\n\n` +
-        `Generate a secret with:\n  node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`,
+      `Generate a secret with:\n  node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`,
     );
   }
   return env;
