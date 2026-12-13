@@ -115,7 +115,8 @@
 .dashboard-comparison-note { color: var(--muted); font-size: .72rem; line-height: 1.45; }
 
 @media (max-width: 1100px) { .dashboard-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .dashboard-main-grid { grid-template-columns: 1fr; } .dashboard-panel--wide { grid-column: auto; } .dashboard-refresh { width: 100%; justify-content: space-between; } }
+@media (max-width: 760px) { .dashboard-main-grid { grid-template-columns: 1fr; } .dashboard-panel--wide { grid-column: auto; } .dashboard-refresh { width: 100%; }
+  .dashboard-refresh .btn { margin-left: auto; } }
 @media (max-width: 520px) {
   .dashboard-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
   .dashboard-kpi { padding: 13px; gap: 8px; }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { alertsApi } from '../api/alerts.api.js';
 import { Icon } from '../components/Icon.jsx';
 import { useAuth } from '../features/auth/AuthContext.jsx';
@@ -28,6 +28,23 @@ const ROUTE_ICONS = {
   '/budgets': 'budget',
 };
 
+/**
+ * Below this width the sidebar is an off-canvas drawer opened from the top bar.
+ * Keep in sync with the `max-width: 900px` breakpoint in styles/layout.css.
+ */
+const DRAWER_QUERY = '(max-width: 900px)';
+function useMediaQuery(query) {
+  return useSyncExternalStore(
+    (notify) => {
+      const mq = window.matchMedia(query);
+      mq.addEventListener('change', notify);
+      return () => mq.removeEventListener('change', notify);
+    },
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
+}
+
 const COLLAPSE_KEY = 'se.sidebar.collapsed';
 const readCollapsed = () => {
   try { return window.localStorage.getItem(COLLAPSE_KEY) === '1'; } catch { return false; }
@@ -42,12 +59,35 @@ export function AppShell({ children }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const menuRef = useRef(null);
+  const menuBtnRef = useRef(null);
+  const closeBtnRef = useRef(null);
+  const isDrawer = useMediaQuery(DRAWER_QUERY);
+  // The icon-only rail is a desktop preference; the drawer always shows full labels.
+  const railCollapsed = collapsed && !isDrawer;
 
   // Existing /notifications endpoint (same one the dashboard uses); refreshed when the page changes.
   const notifications = useAsync((signal) => alertsApi.notifications(signal), [pathname]);
   const unread = (notifications.data ?? []).filter((n) => !n.readAt).length;
 
   useEffect(() => { setOpen(false); setMenuOpen(false); }, [pathname]);
+  useEffect(() => { if (!isDrawer) setOpen(false); }, [isDrawer]);
+
+  // Drawer behaviour: Escape closes, page behind does not scroll, focus moves in and returns to the trigger.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (!(open && isDrawer)) {
+      if (wasOpen.current) menuBtnRef.current?.focus();
+      wasOpen.current = false;
+      return undefined;
+    }
+    wasOpen.current = true;
+    closeBtnRef.current?.focus();
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [open, isDrawer]);
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -73,11 +113,14 @@ export function AppShell({ children }) {
     : [{ label: 'Page not found' }];
 
   return (
-    <div className={`shell ${collapsed ? 'is-collapsed' : ''}`}>
-      <aside className={`sidebar ${open ? 'is-open' : ''}`} aria-label="Main navigation">
+    <div className={`shell ${railCollapsed ? 'is-collapsed' : ''}`}>
+      <aside className={`sidebar ${open ? 'is-open' : ''}`} id="app-sidebar" aria-label="Main navigation" inert={isDrawer && !open}>
         <div className="brand">
           <span className="brand__mark"><Icon name="bolt" size={18} /></span>
           <span className="brand__name">Smart Energy</span>
+          <button ref={closeBtnRef} type="button" className="icon-btn sidebar__close" aria-label="Close navigation" onClick={() => setOpen(false)}>
+            <Icon name="close" size={20} />
+          </button>
         </div>
         <nav className="sidebar__nav">
           {GROUPS.map((group) => {
@@ -89,7 +132,7 @@ export function AppShell({ children }) {
                 {items.map((r) => {
                   const active = pathname === r.path;
                   return (
-                    <Link key={r.path} to={r.path} title={collapsed ? r.title : undefined} className={`nav-link ${active ? 'is-active' : ''}`} aria-current={active ? 'page' : undefined}>
+                    <Link key={r.path} to={r.path} title={railCollapsed ? r.title : undefined} className={`nav-link ${active ? 'is-active' : ''}`} aria-current={active ? 'page' : undefined}>
                       <Icon name={ROUTE_ICONS[r.path] ?? 'bolt'} />
                       <span className="nav-link__label">{r.title}</span>
                     </Link>
@@ -108,7 +151,7 @@ export function AppShell({ children }) {
 
       <div className="shell__main">
         <header className="topbar">
-          <button type="button" className="icon-btn menu-btn" aria-label="Open navigation" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          <button ref={menuBtnRef} type="button" className="icon-btn menu-btn" aria-label="Open navigation" aria-expanded={open} aria-controls="app-sidebar" onClick={() => setOpen((o) => !o)}>
             <Icon name="menu" size={20} />
           </button>
           <nav className="breadcrumbs" aria-label="Breadcrumb">

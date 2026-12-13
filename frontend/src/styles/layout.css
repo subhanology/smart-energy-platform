@@ -37,14 +37,15 @@
 /* ───────── Top bar ───────── */
 .topbar { display: flex; align-items: center; gap: 12px; height: var(--topbar-h); padding: 0 28px; background: rgb(255 255 255 / 88%); backdrop-filter: saturate(1.4) blur(8px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
 .breadcrumbs { display: flex; align-items: center; min-width: 0; flex: 1; font-size: 0.88rem; color: var(--muted); overflow: hidden; white-space: nowrap; }
-.breadcrumbs__item { display: inline-flex; align-items: center; gap: 6px; }
-.breadcrumbs__item strong { color: var(--text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.breadcrumbs__item { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 0 0 auto; }
+.breadcrumbs__item:last-child { flex: 0 1 auto; }
+.breadcrumbs__item strong { color: var(--text); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .breadcrumbs__sep { margin-left: 6px; opacity: .6; }
 .topbar__org { padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); color: var(--text-2); font-size: .78rem; font-weight: 600; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar__org:empty { display: none; }
 
 .bell { position: relative; display: inline-grid; place-items: center; width: 38px; height: 38px; padding: 0; text-decoration: none; }
-.bell__badge { position: absolute; top: 3px; right: 2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--danger); color: #fff; font-size: .66rem; font-weight: 700; line-height: 17px; text-align: center; border: 2px solid var(--surface); box-sizing: content-box; }
+.bell__badge { position: absolute; top: 1px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: .64rem; font-weight: 700; line-height: 14px; text-align: center; border: 2px solid var(--surface); box-sizing: border-box; transform: translate(35%, -25%); }
 
 .user-menu { position: relative; }
 .user-menu__trigger { display: flex; align-items: center; gap: 10px; padding: 4px 8px 4px 4px; border: 1px solid transparent; border-radius: 999px; background: none; font: inherit; color: inherit; cursor: pointer; }
@@ -61,19 +62,22 @@
 
 /* ───────── Content ───────── */
 .content { padding: 28px 32px 56px; max-width: 1360px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
-.menu-btn, .scrim { display: none; }
+/* Drawer controls exist only below the sidebar breakpoint. Scoped selectors beat `.icon-btn` (components.css loads later). */
+.topbar .menu-btn, .sidebar .sidebar__close { display: none; }
+.scrim { display: none; }
 
 .page-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
-.page-header__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.page-header__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 260px; }
+.page-header > .row { flex: 0 0 auto; }
 .page-header__desc { color: var(--muted); max-width: 70ch; font-size: .92rem; }
 
 .stack { display: flex; flex-direction: column; gap: 14px; }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .row--tight { gap: 4px; }
 .grow { flex: 1; min-width: 200px; }
-.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px 16px; align-items: end; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 14px; }
 .tile { display: flex; flex-direction: column; gap: 4px; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); text-decoration: none; color: inherit; }
 a.tile:hover { border-color: var(--primary); }
 .tile__value { font-size: 1.8rem; font-weight: 650; line-height: 1; letter-spacing: -0.02em; }
@@ -102,17 +106,14 @@ a.tile:hover { border-color: var(--primary); }
 }
 @media (max-width: 900px) {
   .shell, .shell.is-collapsed { grid-template-columns: minmax(0, 1fr); }
-  .sidebar { position: fixed; inset: 0 auto 0 0; width: 272px; transform: translateX(-100%); transition: transform .2s ease; padding: 14px 12px; }
+  .sidebar { position: fixed; inset: 0 auto 0 0; width: min(272px, 86vw); transform: translateX(-100%); padding: 14px 12px; }
   .sidebar.is-open { transform: none; box-shadow: var(--shadow-lg); }
   .sidebar__collapse { display: none; }
-  /* The drawer always shows full labels, whatever the desktop collapsed preference is. */
-  .shell.is-collapsed .brand__name, .shell.is-collapsed .nav-link__label { display: inline; }
-  .shell.is-collapsed .brand { justify-content: flex-start; padding: 0 8px; }
-  .shell.is-collapsed .nav-link { justify-content: flex-start; padding-inline: 10px; }
-  .shell.is-collapsed .nav-group__title { height: auto; padding: 8px 10px 6px; margin: 0; background: none; font-size: .68rem; }
-  .shell.is-collapsed .nav-group:first-child .nav-group__title { display: block; }
   .scrim { display: block; position: fixed; inset: 0; background: rgb(16 24 20 / 45%); z-index: 15; }
-  .menu-btn { display: inline-flex; }
+  .topbar .menu-btn { display: inline-flex; }
+  .sidebar .sidebar__close { display: inline-flex; margin-left: auto; }
+  .sidebar { visibility: hidden; transition: transform .2s ease, visibility 0s linear .2s; }
+  .sidebar.is-open { visibility: visible; transition: transform .2s ease; }
   .topbar { padding: 0 12px; gap: 8px; }
   .topbar__who, .user-menu__caret, .topbar__org { display: none; }
   .content { padding: 20px 14px 40px; gap: 16px; }
@@ -120,5 +121,9 @@ a.tile:hover { border-color: var(--primary); }
   .auth__hero { display: none; }
   .auth__panel { padding: 24px 14px; background: var(--bg); min-height: 100vh; }
   .auth__card { padding: 28px 20px; }
+}
+@media (max-width: 600px) {
+  /* Page actions (buttons, range pickers) take the full row so they can align with the content below. */
+  .page-header > .row { flex: 1 1 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .sidebar, .shell { transition: none; } }
